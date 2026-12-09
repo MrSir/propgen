@@ -1,0 +1,43 @@
+{
+  "format_version": 1,
+  "name": "ExampleCrate",
+  "lod_ratios": [1.0, 0.5],
+  "parts": [
+    {
+      "primitive": "box",
+      "slot": "Planks",
+      "size": [1.2, 0.8, 0.8],
+      "origin": [0.0, 0.0, 0.4]
+    },
+    {
+      "primitive": "tube",
+      "slot": "Handles",
+      "path": [[-0.65, -0.2, 0.55], [-0.7, 0.0, 0.6], [-0.65, 0.2, 0.55]],
+      "radius": 0.02,
+      "segments": 6
+    },
+    {
+      "primitive": "cylinder",
+      "slot": "Handles",
+      "radius": 0.05,
+      "height": 0.05,
+      "segments": 8,
+      "origin": [0.0, 0.0, 0.8]
+    },
+    {
+      "primitive": "extrusion",
+      "slot": "Planks",
+      "profile": [[-0.6, 0.0], [0.6, 0.0], [0.5, 0.1], [-0.5, 0.1]],
+      "depth": 0.8,
+      "origin": [0.0, 0.4, 0.8],
+      "rotation_degrees": [90.0, 0.0, 0.0]
+    }
+  ],
+  "collision": [
+    {
+      "primitive": "box",
+      "size": [1.2, 0.8, 0.9],
+      "origin": [0.0, 0.0, 0.45]
+    }
+  ]
+}
