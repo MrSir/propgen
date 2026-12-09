@@ -58,4 +58,6 @@ def test_shape_without_caps_has_only_sides() -> None:
 
 def test_shape_follows_a_vertical_path() -> None:
     shape = tube(((0.0, 0.0, 0.0), (0.0, 0.0, 2.0))).shape()
-    assert [pytest.approx(TUBE_RADIUS)] * TUBE_SEGMENTS == [math.hypot(point[0], point[1]) for point in shape.positions[:TUBE_SEGMENTS]]
+    assert [pytest.approx(TUBE_RADIUS)] * TUBE_SEGMENTS == [
+        math.hypot(point[0], point[1]) for point in shape.positions[:TUBE_SEGMENTS]
+    ]
