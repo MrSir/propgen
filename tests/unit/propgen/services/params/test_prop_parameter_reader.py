@@ -1,0 +1,153 @@
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from propgen.constants import DEFAULT_SEGMENTS
+from propgen.services.geometry.placement import Placement
+from propgen.services.params.field_reader import PropParameterError
+from propgen.services.params.prop_parameter_reader import PropParameterReader
+from propgen.services.params.prop_parameters import (
+    BoxSpec,
+    CollisionParameters,
+    CylinderSpec,
+    ExtrusionSpec,
+    PartParameters,
+    PropParameters,
+    TubeSpec,
+)
+from tests.constants import PARAMETER_FILE_NAME, PROP_NAME, SLOT_NAME
+from tests.helpers import prop_data
+
+BOX_PART = {"primitive": "box", "slot": SLOT_NAME, "size": [1.0, 1.0, 1.0]}
+
+
+def read(**overrides: Any) -> PropParameters:
+    return PropParameterReader().read(prop_data(**overrides))
+
+
+def rejects(problem: str, **overrides: Any) -> None:
+    with pytest.raises(PropParameterError, match=problem):
+        read(**overrides)
+
+
+def test_read_file(tmp_path: Path) -> None:
+    path = tmp_path / PARAMETER_FILE_NAME
+    path.write_text(json.dumps(prop_data()), encoding="utf-8")
+
+    assert read() == PropParameterReader().read_file(path)
+
+
+def test_read_minimal_prop() -> None:
+    assert (
+        PropParameters(
+            name=PROP_NAME,
+            lod_ratios=(1.0,),
+            parts=(PartParameters(BoxSpec((1.0, 1.0, 1.0)), Placement(), SLOT_NAME),),
+            collision=(),
+        )
+        == read()
+    )
+
+
+def test_read_ignores_the_game_section() -> None:
+    assert read() == read(game={"anything": [1, 2]})
+
+
+def test_read_every_primitive_with_placement() -> None:
+    parts = [
+        {"primitive": "box", "slot": "a", "size": [1, 2, 3], "origin": [1, 0, 0], "rotation_degrees": [0, 0, 90]},
+        {"primitive": "cylinder", "slot": "b", "radius": 0.5, "height": 2, "segments": 8},
+        {"primitive": "tube", "slot": "b", "path": [[0, 0, 0], [0, 0, 1]], "radius": 0.1, "capped": False},
+        {"primitive": "extrusion", "slot": "a", "profile": [[0, 0], [1, 0], [0, 1]], "depth": 0.2},
+    ]
+
+    assert (
+        PartParameters(BoxSpec((1.0, 2.0, 3.0)), Placement((1.0, 0.0, 0.0), (0.0, 0.0, 90.0)), "a"),
+        PartParameters(CylinderSpec(0.5, 2.0, 8), Placement(), "b"),
+        PartParameters(TubeSpec(((0.0, 0.0, 0.0), (0.0, 0.0, 1.0)), 0.1, DEFAULT_SEGMENTS, False), Placement(), "b"),
+        PartParameters(ExtrusionSpec(((0.0, 0.0), (1.0, 0.0), (0.0, 1.0)), 0.2), Placement(), "a"),
+    ) == read(parts=parts).parts
+
+
+def test_read_tube_caps_by_default() -> None:
+    parts = [{"primitive": "tube", "slot": "a", "path": [[0, 0, 0], [1, 0, 0]], "radius": 0.1}]
+    assert read(parts=parts).parts[0].primitive == TubeSpec(
+        ((0.0, 0.0, 0.0), (1.0, 0.0, 0.0)), 0.1, DEFAULT_SEGMENTS, True
+    )
+
+
+def test_read_collision() -> None:
+    collision = [
+        {"primitive": "box", "size": [1, 1, 1], "origin": [0, 0, 0.5]},
+        {"primitive": "cylinder", "radius": 0.2, "height": 1},
+    ]
+
+    assert (
+        CollisionParameters(BoxSpec((1.0, 1.0, 1.0)), Placement((0.0, 0.0, 0.5))),
+        CollisionParameters(CylinderSpec(0.2, 1.0, DEFAULT_SEGMENTS), Placement()),
+    ) == read(collision=collision).collision
+
+
+def test_read_lod_ratios() -> None:
+    assert (1.0, 0.5, 0.25) == read(lod_ratios=[1.0, 0.5, 0.25]).lod_ratios
+
+
+@pytest.mark.parametrize(
+    ("overrides", "problem"),
+    [
+        ({"format_version": 2}, "format_version: 2 is outside"),
+        ({"extra": 1}, r"prop: unknown fields \['extra'\]"),
+        ({"name": "1Crate"}, "name: 1Crate must be letters and digits"),
+        ({"name": "Crate-A"}, "name: Crate-A must be letters and digits"),
+        ({"parts": []}, "parts: needs 1 to 256 entries, has 0"),
+        ({"lod_ratios": [0.5]}, r"lod_ratios\[0\]: must be 1.0"),
+        ({"lod_ratios": [1.0, 0.5, 0.5]}, "lod_ratios: must decrease"),
+        ({"lod_ratios": [1.0, 0.5, 0.25, 0.1, 0.05]}, "lod_ratios: needs 1 to 4 entries"),
+        ({"lod_ratios": [1.0, 0.0]}, r"lod_ratios\[1\]: 0.0 is outside"),
+        ({"parts": [{**BOX_PART, "primitive": "sphere"}]}, r"parts\[0\].primitive: must be one of"),
+        ({"parts": [{**BOX_PART, "colour": "red"}]}, r"parts\[0\]: unknown fields \['colour'\]"),
+        ({"parts": [{**BOX_PART, "radius": 1.0}]}, r"parts\[0\]: unknown fields \['radius'\]"),
+        ({"parts": [{"primitive": "box", "size": [1, 1, 1]}]}, r"parts\[0\].slot: missing"),
+        ({"parts": [{**BOX_PART, "size": [1, 0, 1]}]}, r"parts\[0\].size\[1\]: 0 is outside"),
+        ({"parts": [{**BOX_PART, "size": [1, 1]}]}, r"parts\[0\].size: must be a list of 3 numbers"),
+        ({"parts": [{**BOX_PART, "origin": [1, 1, float("nan")]}]}, r"parts\[0\].origin\[2\]: must be finite"),
+        ({"parts": [{**BOX_PART, "rotation_degrees": [0, 400, 0]}]}, r"parts\[0\].rotation_degrees\[1\]"),
+        (
+            {"parts": [{"primitive": "cylinder", "slot": "a", "radius": 1, "height": 1, "segments": 2}]},
+            r"parts\[0\].segments: 2 is outside",
+        ),
+        (
+            {"parts": [{"primitive": "tube", "slot": "a", "path": [[0, 0, 0]], "radius": 0.1}]},
+            r"parts\[0\].path: needs 2 to 256 entries",
+        ),
+        (
+            {"parts": [{"primitive": "tube", "slot": "a", "path": [[0, 0, 0], [0, 0, 0]], "radius": 0.1}]},
+            r"parts\[0\].path\[1\]: repeats the point before it",
+        ),
+        (
+            {"parts": [{"primitive": "extrusion", "slot": "a", "profile": [[0, 0], [0, 1], [1, 0]], "depth": 1}]},
+            r"parts\[0\].profile: must run counter-clockwise",
+        ),
+        (
+            {"parts": [{"primitive": "extrusion", "slot": "a", "profile": [[0, 0], [1, 0], [2, 0]], "depth": 1}]},
+            r"parts\[0\].profile: has no area",
+        ),
+        (
+            {"collision": [{"primitive": "tube", "path": [[0, 0, 0], [1, 0, 0]], "radius": 1}]},
+            r"collision\[0\].primitive: must be one of",
+        ),
+        ({"collision": [{**BOX_PART}]}, r"collision\[0\]: unknown fields \['slot'\]"),
+    ],
+)
+def test_read_rejects(overrides: dict[str, Any], problem: str) -> None:
+    rejects(problem, **overrides)
+
+
+@pytest.mark.parametrize("missing", ["format_version", "name", "parts"])
+def test_read_rejects_a_missing_field(missing: str) -> None:
+    data = prop_data()
+    del data[missing]
+    with pytest.raises(PropParameterError, match=f"{missing}: missing"):
+        PropParameterReader().read(data)

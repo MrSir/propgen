@@ -1,0 +1,52 @@
+---
+name: propgen
+description: propgen low-poly prop generator. Use when writing or changing a prop parameter file, building a prop, or changing or testing propgen itself.
+---
+
+# propgen
+
+propgen turns one prop parameter file into FBX files: a LOD0 mesh with its `UCX_` collision, plus decimated LOD1..3, through headless Blender. Paths to a game's prop files and to Blender always arrive as arguments: read the calling project's own skill for them.
+
+## Parameter file
+
+One JSON file per prop. `format_version` must be `1`; any other top-level field except `game` is an error.
+
+| Field | Meaning |
+|---|---|
+| `name` | Letters and digits, starting with a letter. Names the mesh, the FBX files and the collision. |
+| `lod_ratios` | Optional, default `[1.0]`. 1–4 decimate ratios, first `1.0`, each smaller than the last. One FBX per entry. |
+| `parts` | 1–256 shapes that make the render mesh. Each has `primitive`, `slot` and the primitive's fields. |
+| `collision` | Optional, 0–32 convex shapes (`box` or `cylinder` only), no `slot`. |
+| `game` | Free data for the calling project; propgen never reads it. |
+
+Every part and collision shape may add `origin` `[x, y, z]` and `rotation_degrees` `[x, y, z]` (applied X, then Y, then Z, like Blender's XYZ Euler), both default zero. Units are metres, Z up.
+
+| `primitive` | Fields | Local shape |
+|---|---|---|
+| `box` | `size` `[x, y, z]` | Centred on the origin. |
+| `cylinder` | `radius`, `height`, `segments` (3–64, default 12) | Base at the origin, along +Z; smooth sides, flat caps. |
+| `tube` | `path` (2–256 points), `radius`, `segments`, `capped` (default `true`) | A ring at every path point; no two neighbouring points the same, no 180° turn back. |
+| `extrusion` | `profile` (3–256 `[x, y]` points, counter-clockwise), `depth` | Profile in XY, extruded along +Z from 0 to `depth`. |
+
+`slot` names a material slot. Parts with the same slot share it; the slot names become the FBX material names, which the importing engine maps to its own materials.
+
+UVs are box-projected in world space after placement at 1 UV unit = 1 m, so a material's tiling works out the same on every prop. Scale a texture in the material, never in the prop.
+
+## Commands
+
+From another folder (a game repo holding propgen as a submodule) use `poetry -P <propgen folder> run propgen <command>`, which keeps relative paths working.
+
+- `report <prop.json>`: vertex, triangle and per-slot counts, approximate LOD triangles, bounds and collision count, without Blender. Check a new file here first.
+- `build --params <prop.json> --out <folder> [--blender <exe>]`: writes `<name>_LOD0.fbx` (mesh plus `UCX_<name>_NN`) and `<name>_LOD<n>.fbx` for each further ratio into the folder. `--blender` falls back to `BLENDER_PATH`.
+
+Errors print `error: <field path>: <problem>` and exit with 1.
+
+## Changing propgen
+
+Follow [`CLAUDE.md`](../../../CLAUDE.md): code, geometry and test rules, constants once in `src/propgen/constants.py`, generic values only, no game data and no game paths. A new primitive gets a class in `services/primitives/`, a spec in `services/params/prop_parameters.py`, reader support and a branch in `PrimitiveFactory`. Never change git state; the developer commits here, then updates the submodule pointer in the game repo.
+
+## Tests
+
+- `poetry run pytest tests` runs the unit and integration tests without Blender. On Windows add `--basetemp <private folder>` if pytest cannot use its default temp folder.
+- `poetry run ruff check`, `poetry run ruff format --check` and `poetry run mypy src tests` must pass.
+- The Blender smoke layer in `tests/blender/` runs only inside Blender: `<blender> -b --factory-startup --python-exit-code 1 --python tests/blender/run_blender_tests.py -- --site-packages <folder>`, where `<folder>` holds pytest installed for Blender's Python.

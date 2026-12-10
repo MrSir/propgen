@@ -1,0 +1,162 @@
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+from propgen.constants import (
+    BOX_PRIMITIVE,
+    COLLISION_COUNT_LIMITS,
+    COLLISION_PRIMITIVES,
+    CYLINDER_PRIMITIVE,
+    DEFAULT_SEGMENTS,
+    FULL_DETAIL_RATIO,
+    GEOMETRY_EPSILON,
+    LOD_COUNT_LIMITS,
+    LOD_RATIO_LIMITS,
+    PARAMETER_FORMAT_VERSION,
+    PART_COUNT_LIMITS,
+    PART_PRIMITIVES,
+    PATH_POINT_LIMITS,
+    PLACEMENT_KEYS,
+    POSITION_LIMITS,
+    PRIMITIVE_KEYS,
+    PROFILE_COMPONENTS,
+    PROFILE_POINT_LIMITS,
+    PROP_NAME_PATTERN,
+    ROTATION_LIMITS,
+    SEGMENT_LIMITS,
+    SIZE_LIMITS,
+    TOP_LEVEL_KEYS,
+    TUBE_PRIMITIVE,
+    VECTOR_COMPONENTS,
+    ZERO_VECTOR,
+)
+from propgen.services.geometry.placement import Placement
+from propgen.services.geometry.vector_math import Vector2, Vector3, as_vector3, length, signed_area, subtract
+from propgen.services.params.field_reader import FieldReader, PropParameterError
+from propgen.services.params.prop_parameters import (
+    BoxSpec,
+    CollisionParameters,
+    CylinderSpec,
+    ExtrusionSpec,
+    PartParameters,
+    PrimitiveSpec,
+    PropParameters,
+    TubeSpec,
+)
+
+
+class PropParameterReader:
+    def read_file(self, path: str | Path) -> PropParameters:
+        with open(path, encoding="utf-8") as prop_file:
+            return self.read(json.load(prop_file))
+
+    def read(self, data: Any) -> PropParameters:
+        fields = FieldReader(data, "")
+        fields.reject_unknown(TOP_LEVEL_KEYS)
+        self._check_version(fields)
+        return PropParameters(
+            name=self._name(fields),
+            lod_ratios=self._lod_ratios(fields),
+            parts=tuple(self._part(part) for part in fields.items("parts", PART_COUNT_LIMITS)),
+            collision=self._collision(fields),
+        )
+
+    @staticmethod
+    def _check_version(fields: FieldReader) -> None:
+        fields.number("format_version", (PARAMETER_FORMAT_VERSION, PARAMETER_FORMAT_VERSION))
+
+    @staticmethod
+    def _name(fields: FieldReader) -> str:
+        name = fields.text("name")
+        if not re.fullmatch(PROP_NAME_PATTERN, name):
+            raise PropParameterError("name", f"{name} must be letters and digits, starting with a letter")
+        return name
+
+    @staticmethod
+    def _lod_ratios(fields: FieldReader) -> tuple[float, ...]:
+        if not fields.has("lod_ratios"):
+            return (FULL_DETAIL_RATIO,)
+        ratios = fields.numbers("lod_ratios", (int(LOD_COUNT_LIMITS[0]), int(LOD_COUNT_LIMITS[1])), LOD_RATIO_LIMITS)
+        if ratios[0] != FULL_DETAIL_RATIO:
+            raise PropParameterError("lod_ratios[0]", f"must be {FULL_DETAIL_RATIO}, the full-detail LOD0")
+        if any(following >= current for current, following in zip(ratios, ratios[1:], strict=False)):
+            raise PropParameterError("lod_ratios", "must decrease from each LOD to the next")
+        return ratios
+
+    def _part(self, fields: FieldReader) -> PartParameters:
+        primitive = self._primitive(fields, PART_PRIMITIVES)
+        fields.reject_unknown((*PLACEMENT_KEYS, *self._keys(fields), "slot"))
+        return PartParameters(primitive=primitive, placement=self._placement(fields), slot=fields.text("slot"))
+
+    def _collision(self, fields: FieldReader) -> tuple[CollisionParameters, ...]:
+        if not fields.has("collision"):
+            return ()
+        return tuple(self._collision_shape(shape) for shape in fields.items("collision", COLLISION_COUNT_LIMITS))
+
+    def _collision_shape(self, fields: FieldReader) -> CollisionParameters:
+        primitive = self._primitive(fields, COLLISION_PRIMITIVES)
+        fields.reject_unknown((*PLACEMENT_KEYS, *self._keys(fields)))
+        if not isinstance(primitive, (BoxSpec, CylinderSpec)):
+            raise PropParameterError(f"{fields.path}.primitive", f"must be one of {list(COLLISION_PRIMITIVES)}")
+        return CollisionParameters(primitive=primitive, placement=self._placement(fields))
+
+    @staticmethod
+    def _keys(fields: FieldReader) -> tuple[str, ...]:
+        return PRIMITIVE_KEYS[fields.text("primitive")]
+
+    def _primitive(self, fields: FieldReader, allowed: tuple[str, ...]) -> PrimitiveSpec:
+        kind = fields.text("primitive")
+        if kind not in allowed:
+            raise PropParameterError(fields.child_path("primitive"), f"must be one of {list(allowed)}, is {kind}")
+        if kind == BOX_PRIMITIVE:
+            return BoxSpec(size=as_vector3(fields.vector("size", VECTOR_COMPONENTS, SIZE_LIMITS)))
+        if kind == CYLINDER_PRIMITIVE:
+            return CylinderSpec(
+                radius=fields.number("radius", SIZE_LIMITS),
+                height=fields.number("height", SIZE_LIMITS),
+                segments=self._segments(fields),
+            )
+        if kind == TUBE_PRIMITIVE:
+            return TubeSpec(
+                path=self._path(fields),
+                radius=fields.number("radius", SIZE_LIMITS),
+                segments=self._segments(fields),
+                capped=fields.flag("capped", True),
+            )
+        return ExtrusionSpec(profile=self._profile(fields), depth=fields.number("depth", SIZE_LIMITS))
+
+    @staticmethod
+    def _segments(fields: FieldReader) -> int:
+        return fields.integer("segments", SEGMENT_LIMITS, DEFAULT_SEGMENTS)
+
+    def _path(self, fields: FieldReader) -> tuple[Vector3, ...]:
+        points = tuple(
+            as_vector3(point) for point in fields.vectors("path", PATH_POINT_LIMITS, VECTOR_COMPONENTS, POSITION_LIMITS)
+        )
+        for index in range(len(points) - 1):
+            if length(subtract(points[index + 1], points[index])) < SIZE_LIMITS[0]:
+                raise PropParameterError(f"{fields.child_path('path')}[{index + 1}]", "repeats the point before it")
+        return points
+
+    @staticmethod
+    def _profile(fields: FieldReader) -> tuple[Vector2, ...]:
+        profile = tuple(
+            (point[0], point[1])
+            for point in fields.vectors("profile", PROFILE_POINT_LIMITS, PROFILE_COMPONENTS, POSITION_LIMITS)
+        )
+        area = signed_area(profile)
+        if abs(area) < GEOMETRY_EPSILON:
+            raise PropParameterError(fields.child_path("profile"), "has no area")
+        if area < 0.0:
+            raise PropParameterError(fields.child_path("profile"), "must run counter-clockwise")
+        return profile
+
+    @staticmethod
+    def _placement(fields: FieldReader) -> Placement:
+        return Placement(
+            origin=as_vector3(fields.vector("origin", VECTOR_COMPONENTS, POSITION_LIMITS, ZERO_VECTOR)),
+            rotation_degrees=as_vector3(
+                fields.vector("rotation_degrees", VECTOR_COMPONENTS, ROTATION_LIMITS, ZERO_VECTOR)
+            ),
+        )

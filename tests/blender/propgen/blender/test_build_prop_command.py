@@ -1,0 +1,65 @@
+from pathlib import Path
+
+import bpy
+import pytest
+
+from propgen.blender.build_prop_command import create_build_prop_command
+from propgen.services.build.build_request import BuildRequest
+from tests.blender.fbx_snapshot import FbxSnapshotTaker
+from tests.constants import BLENDER_SIZE_TOLERANCE, EXAMPLE_CRATE_NAME, EXAMPLE_CRATE_SLOTS, EXAMPLE_CRATE_TRIANGLES
+
+
+def test_run_writes_the_test_cube_with_collision_and_one_slot(
+    built_test_cube: tuple[BuildRequest, list[Path]],
+    snapshots: FbxSnapshotTaker,
+) -> None:
+    request, written = built_test_cube
+    assert [request.lod_path("TestCube", 0)] == written
+    assert written[0].is_file() is True
+
+    meshes = snapshots.meshes(written[0])
+
+    assert ["TestCube", "UCX_TestCube_00"] == sorted(meshes)
+    cube, collision = meshes["TestCube"], meshes["UCX_TestCube_00"]
+    assert ("Surface",) == cube.slots
+    assert () == collision.slots
+    assert 12 == cube.triangle_count
+    assert 12 == collision.triangle_count
+    assert pytest.approx((1.0, 1.0, 1.0), abs=BLENDER_SIZE_TOLERANCE) == cube.dimensions
+    assert pytest.approx((1.0, 1.0, 1.0), abs=BLENDER_SIZE_TOLERANCE) == collision.dimensions
+
+
+def test_run_keeps_one_uv_unit_per_metre(
+    built_test_cube: tuple[BuildRequest, list[Path]],
+    snapshots: FbxSnapshotTaker,
+) -> None:
+    spans = snapshots.meshes(built_test_cube[1][0])["TestCube"].uv_spans
+
+    assert [pytest.approx((1.0, 1.0), abs=BLENDER_SIZE_TOLERANCE)] * 6 == list(spans)
+
+
+def test_run_writes_a_decimated_lod_per_ratio(
+    built_example_crate: tuple[BuildRequest, list[Path]],
+    snapshots: FbxSnapshotTaker,
+) -> None:
+    request, written = built_example_crate
+    assert [request.lod_path(EXAMPLE_CRATE_NAME, lod) for lod in range(2)] == written
+
+    lod0 = snapshots.meshes(written[0])
+    lod1 = snapshots.meshes(written[1])
+
+    assert [EXAMPLE_CRATE_NAME, f"UCX_{EXAMPLE_CRATE_NAME}_00"] == sorted(lod0)
+    assert [f"{EXAMPLE_CRATE_NAME}_LOD1"] == sorted(lod1)
+    assert EXAMPLE_CRATE_TRIANGLES == lod0[EXAMPLE_CRATE_NAME].triangle_count
+    assert lod1[f"{EXAMPLE_CRATE_NAME}_LOD1"].triangle_count < EXAMPLE_CRATE_TRIANGLES
+    assert EXAMPLE_CRATE_SLOTS == lod0[EXAMPLE_CRATE_NAME].slots
+    assert EXAMPLE_CRATE_SLOTS == lod1[f"{EXAMPLE_CRATE_NAME}_LOD1"].slots
+    assert pytest.approx(lod0[EXAMPLE_CRATE_NAME].dimensions, abs=0.05) == lod1[f"{EXAMPLE_CRATE_NAME}_LOD1"].dimensions
+
+
+def test_run_leaves_the_source_object_without_the_decimate_modifier(
+    built_example_crate: tuple[BuildRequest, list[Path]],
+) -> None:
+    create_build_prop_command().run(built_example_crate[0])
+
+    assert [] == list(bpy.data.objects[EXAMPLE_CRATE_NAME].modifiers)
