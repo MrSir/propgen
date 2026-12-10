@@ -38,6 +38,9 @@ class FieldReader:
         path = self.child_path(key)
         return tuple(FieldReader(value, f"{path}[{index}]") for index, value in enumerate(values))
 
+    def child(self, key: str) -> "FieldReader":
+        return FieldReader(self._required(key, dict, "an object"), self.child_path(key))
+
     def text(self, key: str) -> str:
         value = self._required(key, str, "a string")
         if not value:

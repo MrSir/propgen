@@ -30,7 +30,7 @@ def test_fail(capsys: pytest.CaptureFixture[str]) -> None:
 
 def test_build(runner: CliRunner, tmp_path: Path, mocker: pytest_mock.MockerFixture) -> None:
     validator_class = mocker.patch(f"{APP}.BuildRequestValidator")
-    reader_class = mocker.patch(f"{APP}.PropParameterReader")
+    create_reader = mocker.patch(f"{APP}.create_prop_parameter_reader")
     create_launcher = mocker.patch(f"{APP}.create_blender_launcher")
     create_launcher.return_value.launch.return_value = 3
     params, out = tmp_path / PARAMETER_FILE_NAME, tmp_path / OUTPUT_FOLDER
@@ -42,7 +42,7 @@ def test_build(runner: CliRunner, tmp_path: Path, mocker: pytest_mock.MockerFixt
     assert 3 == result.exit_code
     request = validator_class.return_value.validate.return_value
     validator_class.return_value.validate.assert_called_once_with(params, out)
-    reader_class.return_value.read_file.assert_called_once_with(request.params_path)
+    create_reader.return_value.read_file.assert_called_once_with(request.params_path)
     create_launcher.return_value.launch.assert_called_once_with(Path(CLI_BLENDER_EXECUTABLE), request)
 
 
@@ -50,7 +50,7 @@ def test_build_reads_blender_from_environment(
     runner: CliRunner, tmp_path: Path, mocker: pytest_mock.MockerFixture
 ) -> None:
     validator_class = mocker.patch(f"{APP}.BuildRequestValidator")
-    reader_class = mocker.patch(f"{APP}.PropParameterReader")
+    create_reader = mocker.patch(f"{APP}.create_prop_parameter_reader")
     create_launcher = mocker.patch(f"{APP}.create_blender_launcher")
     create_launcher.return_value.launch.return_value = 0
 
@@ -61,7 +61,7 @@ def test_build_reads_blender_from_environment(
     )
 
     assert 0 == result.exit_code
-    reader_class.return_value.read_file.assert_called_once()
+    create_reader.return_value.read_file.assert_called_once()
     create_launcher.return_value.launch.assert_called_once_with(
         Path(CLI_BLENDER_EXECUTABLE),
         validator_class.return_value.validate.return_value,
@@ -72,7 +72,7 @@ def test_build_passes_none_without_a_blender(
     runner: CliRunner, tmp_path: Path, mocker: pytest_mock.MockerFixture
 ) -> None:
     validator_class = mocker.patch(f"{APP}.BuildRequestValidator")
-    mocker.patch(f"{APP}.PropParameterReader")
+    mocker.patch(f"{APP}.create_prop_parameter_reader")
     create_launcher = mocker.patch(f"{APP}.create_blender_launcher")
     create_launcher.return_value.launch.return_value = 0
 
@@ -89,9 +89,9 @@ def test_build_passes_none_without_a_blender(
     ("target", "error"),
     [
         ("BuildRequestValidator", BuildRequestError("prop parameter file not found: x")),
-        ("PropParameterReader", PropParameterError("name", "missing")),
-        ("PropParameterReader", OSError("unreadable")),
-        ("PropParameterReader", ValueError("Expecting value")),
+        ("create_prop_parameter_reader", PropParameterError("name", "missing")),
+        ("create_prop_parameter_reader", OSError("unreadable")),
+        ("create_prop_parameter_reader", ValueError("Expecting value")),
         ("create_blender_launcher", BlenderLaunchError("Blender executable not set")),
     ],
 )
@@ -104,11 +104,11 @@ def test_build_reports_errors(
 ) -> None:
     mocks = {
         name: mocker.patch(f"{APP}.{name}")
-        for name in ("BuildRequestValidator", "PropParameterReader", "create_blender_launcher")
+        for name in ("BuildRequestValidator", "create_prop_parameter_reader", "create_blender_launcher")
     }
     failing = {
         "BuildRequestValidator": mocks["BuildRequestValidator"].return_value.validate,
-        "PropParameterReader": mocks["PropParameterReader"].return_value.read_file,
+        "create_prop_parameter_reader": mocks["create_prop_parameter_reader"].return_value.read_file,
         "create_blender_launcher": mocks["create_blender_launcher"].return_value.launch,
     }[target]
     failing.side_effect = error
@@ -120,7 +120,7 @@ def test_build_reports_errors(
 
 
 def test_report(runner: CliRunner, tmp_path: Path, mocker: pytest_mock.MockerFixture) -> None:
-    reader_class = mocker.patch(f"{APP}.PropParameterReader")
+    create_reader = mocker.patch(f"{APP}.create_prop_parameter_reader")
     create_report = mocker.patch(f"{APP}.create_prop_report")
     create_report.return_value.format.return_value = "Crate: 8 vertices"
     params = tmp_path / PARAMETER_FILE_NAME
@@ -129,8 +129,8 @@ def test_report(runner: CliRunner, tmp_path: Path, mocker: pytest_mock.MockerFix
 
     assert 0 == result.exit_code
     assert "Crate: 8 vertices\n" == result.output
-    reader_class.return_value.read_file.assert_called_once_with(params)
-    create_report.return_value.format.assert_called_once_with(reader_class.return_value.read_file.return_value)
+    create_reader.return_value.read_file.assert_called_once_with(params)
+    create_report.return_value.format.assert_called_once_with(create_reader.return_value.read_file.return_value)
 
 
 @pytest.mark.parametrize(
@@ -140,8 +140,8 @@ def test_report(runner: CliRunner, tmp_path: Path, mocker: pytest_mock.MockerFix
 def test_report_reports_errors(
     error: Exception, runner: CliRunner, tmp_path: Path, mocker: pytest_mock.MockerFixture
 ) -> None:
-    reader_class = mocker.patch(f"{APP}.PropParameterReader")
-    reader_class.return_value.read_file.side_effect = error
+    create_reader = mocker.patch(f"{APP}.create_prop_parameter_reader")
+    create_reader.return_value.read_file.side_effect = error
 
     result = runner.invoke(app, ["report", str(tmp_path)])
 

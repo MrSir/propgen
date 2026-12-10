@@ -49,6 +49,12 @@ class CollisionParameters:
 
 
 @dataclass(frozen=True)
+class PropShapes:
+    parts: tuple[PartParameters, ...]
+    collision: tuple[CollisionParameters, ...]
+
+
+@dataclass(frozen=True)
 class PropParameters:
     name: str
     lod_ratios: tuple[float, ...]

@@ -9,7 +9,7 @@ propgen turns one prop parameter file into FBX files: a LOD0 mesh with its `UCX_
 
 ## Parameter file
 
-One JSON file per prop. `format_version` must be `1`; any other top-level field except `game` is an error.
+One JSON file per prop. `format_version` must be `1`; any top-level field not listed below is an error.
 
 | Field | Meaning |
 |---|---|
@@ -17,6 +17,7 @@ One JSON file per prop. `format_version` must be `1`; any other top-level field 
 | `lod_ratios` | Optional, default `[1.0]`. 1–4 decimate ratios, first `1.0`, each smaller than the last. One FBX per entry. |
 | `parts` | 1–256 shapes that make the render mesh. Each has `primitive`, `slot` and the primitive's fields. |
 | `collision` | Optional, 0–32 convex shapes (`box` or `cylinder` only), no `slot`. |
+| `builder` | Instead of `parts` and `collision` (a file with both is an error): `{"type": ..., ...}`, which makes them from a few sizes. See [Builders](#builders). |
 | `game` | Free data for the calling project; propgen never reads it. |
 
 Every part and collision shape may add `origin` `[x, y, z]` and `rotation_degrees` `[x, y, z]` (applied X, then Y, then Z, like Blender's XYZ Euler), both default zero. Units are metres, Z up.
@@ -32,6 +33,20 @@ Every part and collision shape may add `origin` `[x, y, z]` and `rotation_degree
 
 UVs are box-projected in world space after placement at 1 UV unit = 1 m, so a material's tiling works out the same on every prop. Scale a texture in the material, never in the prop.
 
+## Builders
+
+A builder makes `parts` and `collision` from a few sizes. Run `report` to see what it made. Its slot names are fixed by the builder.
+
+`boom_gate`: one file per piece, all with the same sizes. Fields: `piece` (`housing`, `arm`, `rest_post`), `arm_length`, `arm_height`, `arm_thickness`, `band_length` (≤ `arm_length`, at most 256 bands), `housing_size`, `rest_post_size` (≥ `arm_thickness` + 0.04), `footing_height` (below the arm's underside).
+
+| Piece | Origin | Slots |
+|---|---|---|
+| `housing` | ground under the cabinet | `Footing`, `Housing`, `Mechanism` |
+| `arm` | the pivot; the arm runs along +X for `arm_length`, raised by −90° about Y | `BandRed`, `BandWhite` |
+| `rest_post` | ground under the arm's centre line | `Footing`, `Post` |
+
+The arm's pivot is at `(0, housing_size / 2 + 1.5 × arm_thickness, arm_height)` in the housing's space (`BoomGateParameters.hinge_offset` is its Y). The full description is in the wiki's `Builders` page.
+
 ## Commands
 
 From another folder (a game repo holding propgen as a submodule) use `poetry -P <propgen folder> run propgen <command>`, which keeps relative paths working.
@@ -43,7 +58,7 @@ Errors print `error: <field path>: <problem>` and exit with 1.
 
 ## Changing propgen
 
-Follow [`CLAUDE.md`](../../../CLAUDE.md): code, geometry and test rules, constants once in `src/propgen/constants.py`, generic values only, no game data and no game paths. A new primitive gets a class in `services/primitives/`, a spec in `services/params/prop_parameters.py`, reader support and a branch in `PrimitiveFactory`. Never change git state; the developer commits here, then updates the submodule pointer in the game repo.
+Follow [`CLAUDE.md`](../../../CLAUDE.md): code, geometry and test rules, constants once in `src/propgen/constants.py`, generic values only, no game data and no game paths. A new primitive gets a class in `services/primitives/`, a spec in `services/params/prop_parameters.py`, reader support and a branch in `PrimitiveFactory`. A new builder gets its parameters, reader and builder class in `services/builders/`, its constants in `constants.py` and a branch in `BuilderReader`. Update `wiki/` (published by `.github/workflows/wiki.yml`), the README and this skill in the same change. Never change git state; the developer commits here, then updates the submodule pointer in the game repo.
 
 ## Tests
 

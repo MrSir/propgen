@@ -122,13 +122,13 @@ def test_create_build_prop_command(mocker: pytest_mock.MockerFixture) -> None:
             "create_fbx_exporter",
         )
     }
-    reader_class = mocker.patch(f"{COMMAND}.PropParameterReader")
+    create_reader = mocker.patch(f"{COMMAND}.create_prop_parameter_reader")
 
     assert command_class.return_value == create_build_prop_command()
 
     command_class.assert_called_once_with(
         factories["create_scene_reset"].return_value,
-        reader_class.return_value,
+        create_reader.return_value,
         factories["create_prop_assembler"].return_value,
         factories["create_mesh_object_builder"].return_value,
         factories["create_lod_maker"].return_value,

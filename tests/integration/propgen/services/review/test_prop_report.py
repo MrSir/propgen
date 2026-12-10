@@ -1,12 +1,12 @@
 from pathlib import Path
 
-from propgen.services.params.prop_parameter_reader import PropParameterReader
+from propgen.services.params.prop_parameter_reader import create_prop_parameter_reader
 from propgen.services.review.prop_report import create_prop_report
 from tests.constants import EXAMPLE_CRATE_NAME, EXAMPLE_CRATE_SLOT_TRIANGLES, EXAMPLE_CRATE_SLOTS
 
 
 def test_format_the_example_crate(example_crate_path: Path) -> None:
-    lines = create_prop_report().format(PropParameterReader().read_file(example_crate_path)).splitlines()
+    lines = create_prop_report().format(create_prop_parameter_reader().read_file(example_crate_path)).splitlines()
 
     assert f"{EXAMPLE_CRATE_NAME}: 78 vertices, 84 triangles" == lines[0]
     assert [

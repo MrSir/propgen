@@ -37,3 +37,29 @@ BLENDER_RUNNING_MODULE = "bpy"
 BLENDER_TESTS_FOLDER = "blender"
 BLENDER_PROPS_FOLDER = "props"
 BLENDER_SIZE_TOLERANCE = 1e-3
+
+EXAMPLE_BOOM_GATE_FILE_PATTERN = "example_boom_gate_{piece}.json"
+BOOM_GATE_FIELDS = {
+    "type": "boom_gate",
+    "piece": "arm",
+    "arm_length": 6.0,
+    "arm_height": 1.0,
+    "arm_thickness": 0.1,
+    "band_length": 0.5,
+    "housing_size": 0.4,
+    "rest_post_size": 0.16,
+    "footing_height": 0.15,
+}
+BOOM_GATE_ARM_LENGTH = 6.0
+BOOM_GATE_LENGTH_TOLERANCE = 0.01
+WELD_DECIMALS = 6
+BOOM_GATE_BAND_COUNT = 12
+BOOM_GATE_HINGE_OFFSET = 0.35
+BOOM_GATE_HUB_RADIUS = 0.06
+BOOM_GATE_CABINET_TOP = 1.2
+BOOM_GATE_ARM_UNDERSIDE = 0.95
+BOOM_GATE_PIECE_SUMMARIES = {
+    "housing": ("ExampleBoomGateHousing", 80, 92, (0.6, 0.6, 1.24), 3, ("Footing", "Housing", "Mechanism")),
+    "arm": ("ExampleBoomGateArm", 96, 144, (6.0, 0.1, 0.1), 1, ("BandRed", "BandWhite")),
+    "rest_post": ("ExampleBoomGateRestPost", 32, 48, (0.36, 0.36, 1.05), 2, ("Footing", "Post")),
+}

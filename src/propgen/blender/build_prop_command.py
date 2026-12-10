@@ -8,7 +8,7 @@ from propgen.blender.scene_reset import SceneReset, create_scene_reset
 from propgen.constants import COLLISION_NAME_PATTERN, COLLISION_PREFIX, LOD_OBJECT_PATTERN
 from propgen.services.assembly.prop_assembler import PropAssembler, create_prop_assembler
 from propgen.services.build.build_request import BuildRequest
-from propgen.services.params.prop_parameter_reader import PropParameterReader
+from propgen.services.params.prop_parameter_reader import PropParameterReader, create_prop_parameter_reader
 from propgen.services.params.prop_parameters import PropParameters
 
 
@@ -59,7 +59,7 @@ class BuildPropCommand:
 def create_build_prop_command() -> BuildPropCommand:
     return BuildPropCommand(
         create_scene_reset(),
-        PropParameterReader(),
+        create_prop_parameter_reader(),
         create_prop_assembler(),
         create_mesh_object_builder(),
         create_lod_maker(),
