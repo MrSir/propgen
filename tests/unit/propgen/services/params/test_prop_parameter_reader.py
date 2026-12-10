@@ -1,10 +1,13 @@
 import json
 from pathlib import Path
 from typing import Any
+from unittest.mock import MagicMock
 
 import pytest
+import pytest_mock
 
 from propgen.constants import DEFAULT_SEGMENTS
+from propgen.services.builders.builder_reader import BuilderReader
 from propgen.services.geometry.placement import Placement
 from propgen.services.params.field_reader import PropParameterError
 from propgen.services.params.prop_parameter_reader import PropParameterReader
@@ -15,6 +18,7 @@ from propgen.services.params.prop_parameters import (
     ExtrusionSpec,
     PartParameters,
     PropParameters,
+    PropShapes,
     TubeSpec,
 )
 from tests.constants import PARAMETER_FILE_NAME, PROP_NAME, SLOT_NAME
@@ -23,39 +27,46 @@ from tests.helpers import prop_data
 BOX_PART = {"primitive": "box", "slot": SLOT_NAME, "size": [1.0, 1.0, 1.0]}
 
 
-def read(**overrides: Any) -> PropParameters:
-    return PropParameterReader().read(prop_data(**overrides))
+@pytest.fixture
+def builders(mocker: pytest_mock.MockerFixture) -> MagicMock:
+    return mocker.MagicMock(spec=BuilderReader)
 
 
-def rejects(problem: str, **overrides: Any) -> None:
+@pytest.fixture
+def reader(builders: MagicMock) -> PropParameterReader:
+    return PropParameterReader(builders)
+
+
+def read(reader: PropParameterReader, **overrides: Any) -> PropParameters:
+    return reader.read(prop_data(**overrides))
+
+
+def rejects(reader: PropParameterReader, problem: str, **overrides: Any) -> None:
     with pytest.raises(PropParameterError, match=problem):
-        read(**overrides)
+        read(reader, **overrides)
 
 
-def test_read_file(tmp_path: Path) -> None:
+def test_read_file(tmp_path: Path, reader: PropParameterReader) -> None:
     path = tmp_path / PARAMETER_FILE_NAME
     path.write_text(json.dumps(prop_data()), encoding="utf-8")
 
-    assert read() == PropParameterReader().read_file(path)
+    assert read(reader) == reader.read_file(path)
 
 
-def test_read_minimal_prop() -> None:
-    assert (
-        PropParameters(
-            name=PROP_NAME,
-            lod_ratios=(1.0,),
-            parts=(PartParameters(BoxSpec((1.0, 1.0, 1.0)), Placement(), SLOT_NAME),),
-            collision=(),
-        )
-        == read()
-    )
+def test_read_minimal_prop(reader: PropParameterReader) -> None:
+    assert PropParameters(
+        name=PROP_NAME,
+        lod_ratios=(1.0,),
+        parts=(PartParameters(BoxSpec((1.0, 1.0, 1.0)), Placement(), SLOT_NAME),),
+        collision=(),
+    ) == read(reader)
 
 
-def test_read_ignores_the_game_section() -> None:
-    assert read() == read(game={"anything": [1, 2]})
+def test_read_ignores_the_game_section(reader: PropParameterReader) -> None:
+    assert read(reader) == read(reader, game={"anything": [1, 2]})
 
 
-def test_read_every_primitive_with_placement() -> None:
+def test_read_every_primitive_with_placement(reader: PropParameterReader) -> None:
     parts = [
         {"primitive": "box", "slot": "a", "size": [1, 2, 3], "origin": [1, 0, 0], "rotation_degrees": [0, 0, 90]},
         {"primitive": "cylinder", "slot": "b", "radius": 0.5, "height": 2, "segments": 8},
@@ -68,17 +79,17 @@ def test_read_every_primitive_with_placement() -> None:
         PartParameters(CylinderSpec(0.5, 2.0, 8), Placement(), "b"),
         PartParameters(TubeSpec(((0.0, 0.0, 0.0), (0.0, 0.0, 1.0)), 0.1, DEFAULT_SEGMENTS, False), Placement(), "b"),
         PartParameters(ExtrusionSpec(((0.0, 0.0), (1.0, 0.0), (0.0, 1.0)), 0.2), Placement(), "a"),
-    ) == read(parts=parts).parts
+    ) == read(reader, parts=parts).parts
 
 
-def test_read_tube_caps_by_default() -> None:
+def test_read_tube_caps_by_default(reader: PropParameterReader) -> None:
     parts = [{"primitive": "tube", "slot": "a", "path": [[0, 0, 0], [1, 0, 0]], "radius": 0.1}]
-    assert read(parts=parts).parts[0].primitive == TubeSpec(
+    assert read(reader, parts=parts).parts[0].primitive == TubeSpec(
         ((0.0, 0.0, 0.0), (1.0, 0.0, 0.0)), 0.1, DEFAULT_SEGMENTS, True
     )
 
 
-def test_read_collision() -> None:
+def test_read_collision(reader: PropParameterReader) -> None:
     collision = [
         {"primitive": "box", "size": [1, 1, 1], "origin": [0, 0, 0.5]},
         {"primitive": "cylinder", "radius": 0.2, "height": 1},
@@ -87,11 +98,11 @@ def test_read_collision() -> None:
     assert (
         CollisionParameters(BoxSpec((1.0, 1.0, 1.0)), Placement((0.0, 0.0, 0.5))),
         CollisionParameters(CylinderSpec(0.2, 1.0, DEFAULT_SEGMENTS), Placement()),
-    ) == read(collision=collision).collision
+    ) == read(reader, collision=collision).collision
 
 
-def test_read_lod_ratios() -> None:
-    assert (1.0, 0.5, 0.25) == read(lod_ratios=[1.0, 0.5, 0.25]).lod_ratios
+def test_read_lod_ratios(reader: PropParameterReader) -> None:
+    assert (1.0, 0.5, 0.25) == read(reader, lod_ratios=[1.0, 0.5, 0.25]).lod_ratios
 
 
 @pytest.mark.parametrize(
@@ -141,13 +152,59 @@ def test_read_lod_ratios() -> None:
         ({"collision": [{**BOX_PART}]}, r"collision\[0\]: unknown fields \['slot'\]"),
     ],
 )
-def test_read_rejects(overrides: dict[str, Any], problem: str) -> None:
-    rejects(problem, **overrides)
+def test_read_rejects(overrides: dict[str, Any], problem: str, reader: PropParameterReader) -> None:
+    rejects(reader, problem, **overrides)
 
 
 @pytest.mark.parametrize("missing", ["format_version", "name", "parts"])
-def test_read_rejects_a_missing_field(missing: str) -> None:
+def test_read_rejects_a_missing_field(missing: str, reader: PropParameterReader) -> None:
     data = prop_data()
     del data[missing]
     with pytest.raises(PropParameterError, match=f"{missing}: missing"):
-        PropParameterReader().read(data)
+        reader.read(data)
+
+
+BUILDER = {"type": "boom_gate"}
+
+
+def test_read_takes_parts_and_collision_from_the_builder(reader: PropParameterReader, builders: MagicMock) -> None:
+    part = PartParameters(BoxSpec((1.0, 1.0, 1.0)), Placement(), SLOT_NAME)
+    collision = CollisionParameters(BoxSpec((1.0, 1.0, 1.0)), Placement())
+    builders.read.return_value = PropShapes(parts=(part,), collision=(collision,))
+    data = prop_data(builder=BUILDER)
+    del data["parts"]
+
+    parameters = reader.read(data)
+
+    assert (part,) == parameters.parts
+    assert (collision,) == parameters.collision
+    assert "builder" == builders.read.call_args.args[0].path
+
+
+def test_read_does_not_call_the_builder_reader_without_a_builder(
+    reader: PropParameterReader, builders: MagicMock
+) -> None:
+    read(reader)
+
+    builders.read.assert_not_called()
+
+
+def test_read_rejects_a_builder_with_parts(reader: PropParameterReader) -> None:
+    rejects(reader, r"builder: cannot be combined with \['parts'\]", builder=BUILDER)
+
+
+@pytest.mark.parametrize(
+    ("overrides", "problem"),
+    [
+        ({"builder": BUILDER, "collision": []}, r"builder: cannot be combined with \['collision'\]"),
+        ({"builder": 5}, "builder: must be an object"),
+    ],
+)
+def test_read_rejects_a_bad_builder_without_parts(
+    overrides: dict[str, Any], problem: str, reader: PropParameterReader
+) -> None:
+    data = prop_data(**overrides)
+    del data["parts"]
+
+    with pytest.raises(PropParameterError, match=problem):
+        reader.read(data)

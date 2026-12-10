@@ -6,7 +6,13 @@ import pytest
 from propgen.blender.build_prop_command import create_build_prop_command
 from propgen.services.build.build_request import BuildRequest
 from tests.blender.fbx_snapshot import FbxSnapshotTaker
-from tests.constants import BLENDER_SIZE_TOLERANCE, EXAMPLE_CRATE_NAME, EXAMPLE_CRATE_SLOTS, EXAMPLE_CRATE_TRIANGLES
+from tests.constants import (
+    BLENDER_SIZE_TOLERANCE,
+    BOOM_GATE_PIECE_SUMMARIES,
+    EXAMPLE_CRATE_NAME,
+    EXAMPLE_CRATE_SLOTS,
+    EXAMPLE_CRATE_TRIANGLES,
+)
 
 
 def test_run_writes_the_test_cube_with_collision_and_one_slot(
@@ -63,3 +69,21 @@ def test_run_leaves_the_source_object_without_the_decimate_modifier(
     create_build_prop_command().run(built_example_crate[0])
 
     assert [] == list(bpy.data.objects[EXAMPLE_CRATE_NAME].modifiers)
+
+
+@pytest.mark.parametrize("piece", sorted(BOOM_GATE_PIECE_SUMMARIES))
+def test_run_writes_each_boom_gate_piece_with_its_collision(
+    piece: str,
+    built_example_boom_gate: dict[str, list[Path]],
+    snapshots: FbxSnapshotTaker,
+) -> None:
+    name, _, triangles, size, collision_count, slots = BOOM_GATE_PIECE_SUMMARIES[piece]
+    written = built_example_boom_gate[piece]
+
+    meshes = snapshots.meshes(written[0])
+
+    assert 1 == len(written)
+    assert [name, *(f"UCX_{name}_{index:02d}" for index in range(collision_count))] == sorted(meshes)
+    assert slots == meshes[name].slots
+    assert triangles == meshes[name].triangle_count
+    assert pytest.approx(size, abs=BLENDER_SIZE_TOLERANCE) == meshes[name].dimensions

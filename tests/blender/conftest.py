@@ -8,6 +8,8 @@ from propgen.services.build.build_request import BuildRequest, BuildRequestValid
 from tests.blender.fbx_snapshot import FbxSnapshotTaker
 from tests.constants import (
     BLENDER_PROPS_FOLDER,
+    BOOM_GATE_PIECE_SUMMARIES,
+    EXAMPLE_BOOM_GATE_FILE_PATTERN,
     EXAMPLE_CRATE_FILE_NAME,
     EXAMPLES_FOLDER,
     OUTPUT_FOLDER,
@@ -39,6 +41,17 @@ def built_test_cube(tmp_path_factory: pytest.TempPathFactory) -> tuple[BuildRequ
 def built_example_crate(tmp_path_factory: pytest.TempPathFactory) -> tuple[BuildRequest, list[Path]]:
     params = Path(__file__).resolve().parents[2] / EXAMPLES_FOLDER / EXAMPLE_CRATE_FILE_NAME
     return build(tmp_path_factory.mktemp(BLENDER_PROPS_FOLDER), params)
+
+
+@pytest.fixture(scope="session")
+def built_example_boom_gate(tmp_path_factory: pytest.TempPathFactory) -> dict[str, list[Path]]:
+    examples = Path(__file__).resolve().parents[2] / EXAMPLES_FOLDER
+    return {
+        piece: build(
+            tmp_path_factory.mktemp(BLENDER_PROPS_FOLDER), examples / EXAMPLE_BOOM_GATE_FILE_PATTERN.format(piece=piece)
+        )[1]
+        for piece in BOOM_GATE_PIECE_SUMMARIES
+    }
 
 
 @pytest.fixture
