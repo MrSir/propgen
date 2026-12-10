@@ -8,7 +8,7 @@ from propgen.services.build.blender_launcher import BlenderLaunchError, create_b
 from propgen.services.build.build_request import BuildRequestError, BuildRequestValidator
 from propgen.services.geometry.vector_math import DegenerateVectorError
 from propgen.services.params.field_reader import PropParameterError
-from propgen.services.params.prop_parameter_reader import PropParameterReader
+from propgen.services.params.prop_parameter_reader import create_prop_parameter_reader
 from propgen.services.review.prop_report import create_prop_report
 
 app = typer.Typer(no_args_is_help=True, add_completion=False)
@@ -30,7 +30,7 @@ def build(
 ) -> None:
     try:
         request = BuildRequestValidator().validate(params, out)
-        PropParameterReader().read_file(request.params_path)
+        create_prop_parameter_reader().read_file(request.params_path)
         exit_code = create_blender_launcher().launch(blender, request)
     except (BuildRequestError, PropParameterError, BlenderLaunchError, OSError, ValueError) as error:
         fail(error)
@@ -40,7 +40,7 @@ def build(
 @app.command(help="Print the vertex, triangle and slot counts of a prop, without Blender.")
 def report(params: Annotated[Path, typer.Argument(help="Prop parameter JSON file")]) -> None:
     try:
-        text = create_prop_report().format(PropParameterReader().read_file(params))
+        text = create_prop_report().format(create_prop_parameter_reader().read_file(params))
     except (PropParameterError, DegenerateVectorError, OSError, ValueError) as error:
         fail(error)
     typer.echo(text)

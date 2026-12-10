@@ -1,6 +1,11 @@
 # propgen
 
-Builds low-poly props from a parameter file: boxes, cylinders, tubes along a path and extruded profiles, with box-projected UVs at 1 UV unit = 1 m, decimated LODs and `UCX_` collision. Exports FBX through headless Blender.
+![unit](https://img.shields.io/codecov/c/github/MrSir/propgen?flag=unit&label=unit)
+![integration](https://img.shields.io/codecov/c/github/MrSir/propgen?flag=integration&label=integration)
+
+Builds low-poly props from a parameter file: boxes, cylinders, tubes along a path and extruded profiles, with box-projected UVs at 1 UV unit = 1 m, decimated LODs and `UCX_` collision. Exports FBX through headless Blender. Builders make whole props from a few sizes; the first, `boom_gate`, makes a road barrier's housing, arm and rest post.
+
+The full manual is the [wiki](wiki/Home.md), published to this repository's GitHub wiki.
 
 Agents: load the propgen skill in [`.claude/skills/propgen/SKILL.md`](.claude/skills/propgen/SKILL.md).
 
@@ -31,4 +36,4 @@ poetry run propgen report examples/example_crate.json
 poetry run propgen build --params examples/example_crate.json --out build/ExampleCrate --blender /path/to/blender
 ```
 
-The parameter file format is in the [skill](.claude/skills/propgen/SKILL.md#parameter-file).
+The parameter file format is in the [skill](.claude/skills/propgen/SKILL.md#parameter-file) and on the wiki's [Parameter File](wiki/Parameter-File.md) page.

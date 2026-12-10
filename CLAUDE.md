@@ -15,6 +15,8 @@ src/propgen/
   services/<name>/    pure-Python core, grouped by domain
   blender/            Blender adapters; entry.py is the script Blender runs
 examples/             generic sample prop files
+wiki/                 the GitHub wiki's source, published by .github/workflows/wiki.yml
+.github/              CI (ci.yml), release.yml, wiki.yml and the setup-poetry action
 tests/
   constants.py          test-only constants
   conftest.py           keeps tests/blender out of normal pytest runs

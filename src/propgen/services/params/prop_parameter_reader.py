@@ -5,6 +5,7 @@ from typing import Any
 
 from propgen.constants import (
     BOX_PRIMITIVE,
+    BUILDER_KEY,
     COLLISION_COUNT_LIMITS,
     COLLISION_PRIMITIVES,
     CYLINDER_PRIMITIVE,
@@ -25,12 +26,14 @@ from propgen.constants import (
     PROP_NAME_PATTERN,
     ROTATION_LIMITS,
     SEGMENT_LIMITS,
+    SHAPE_LIST_KEYS,
     SIZE_LIMITS,
     TOP_LEVEL_KEYS,
     TUBE_PRIMITIVE,
     VECTOR_COMPONENTS,
     ZERO_VECTOR,
 )
+from propgen.services.builders.builder_reader import BuilderReader, create_builder_reader
 from propgen.services.geometry.placement import Placement
 from propgen.services.geometry.vector_math import Vector2, Vector3, as_vector3, length, signed_area, subtract
 from propgen.services.params.field_reader import FieldReader, PropParameterError
@@ -42,11 +45,15 @@ from propgen.services.params.prop_parameters import (
     PartParameters,
     PrimitiveSpec,
     PropParameters,
+    PropShapes,
     TubeSpec,
 )
 
 
 class PropParameterReader:
+    def __init__(self, builders: BuilderReader) -> None:
+        self._builders = builders
+
     def read_file(self, path: str | Path) -> PropParameters:
         with open(path, encoding="utf-8") as prop_file:
             return self.read(json.load(prop_file))
@@ -55,12 +62,21 @@ class PropParameterReader:
         fields = FieldReader(data, "")
         fields.reject_unknown(TOP_LEVEL_KEYS)
         self._check_version(fields)
-        return PropParameters(
-            name=self._name(fields),
-            lod_ratios=self._lod_ratios(fields),
-            parts=tuple(self._part(part) for part in fields.items("parts", PART_COUNT_LIMITS)),
-            collision=self._collision(fields),
-        )
+        name = self._name(fields)
+        lod_ratios = self._lod_ratios(fields)
+        shapes = self._shapes(fields)
+        return PropParameters(name=name, lod_ratios=lod_ratios, parts=shapes.parts, collision=shapes.collision)
+
+    def _shapes(self, fields: FieldReader) -> PropShapes:
+        if not fields.has(BUILDER_KEY):
+            return PropShapes(
+                parts=tuple(self._part(part) for part in fields.items("parts", PART_COUNT_LIMITS)),
+                collision=self._collision(fields),
+            )
+        clashing = [key for key in SHAPE_LIST_KEYS if fields.has(key)]
+        if clashing:
+            raise PropParameterError(BUILDER_KEY, f"cannot be combined with {clashing}")
+        return self._builders.read(fields.child(BUILDER_KEY))
 
     @staticmethod
     def _check_version(fields: FieldReader) -> None:
@@ -160,3 +176,7 @@ class PropParameterReader:
                 fields.vector("rotation_degrees", VECTOR_COMPONENTS, ROTATION_LIMITS, ZERO_VECTOR)
             ),
         )
+
+
+def create_prop_parameter_reader() -> PropParameterReader:
+    return PropParameterReader(create_builder_reader())
