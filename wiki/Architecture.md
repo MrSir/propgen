@@ -38,6 +38,9 @@ src/propgen/
       boom_gate_parameters.py  BoomGateParameters and its derived sizes
       boom_gate_parameter_reader.py  reads and checks boom_gate fields
       boom_gate_builder.py     BoomGateBuilder: parameters → PropShapes
+      sign_parameters.py       SignParameters
+      sign_parameter_reader.py reads and checks sign fields
+      sign_builder.py          SignBuilder: parameters → PropShapes
     assembly/
       prop_assembler.py        PropParameters → Mesh, collision Shapes
     review/

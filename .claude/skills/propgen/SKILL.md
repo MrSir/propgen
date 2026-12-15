@@ -20,6 +20,8 @@ One JSON file per prop. `format_version` must be `1`; any top-level field not li
 | `builder` | Instead of `parts` and `collision` (a file with both is an error): `{"type": ..., ...}`, which makes them from a few sizes. See [Builders](#builders). |
 | `game` | Free data for the calling project; propgen never reads it. |
 
+A part may add `"fit_uv": true`: its faces map onto 0–1 over the part's X and Z bounds (back faces mirrored) instead of box projection, for a face that shows one image.
+
 Every part and collision shape may add `origin` `[x, y, z]` and `rotation_degrees` `[x, y, z]` (applied X, then Y, then Z, like Blender's XYZ Euler), both default zero. Units are metres, Z up.
 
 | `primitive` | Fields | Local shape |
@@ -36,6 +38,8 @@ UVs are box-projected in world space after placement at 1 UV unit = 1 m, so a ma
 ## Builders
 
 A builder makes `parts` and `collision` from a few sizes. Run `report` to see what it made. Its slot names are fixed by the builder.
+
+`sign`: one file per piece, all with the same sizes. Fields: `piece` (`board_rectangle`, `board_triangle`, `post_single`, `post_double`), `board_width`, `board_height`, `board_thickness`, `board_bend` (≤ 0.25 × `board_width`), `post_height`, `post_radius`, `post_spacing` (≥ 2 × `post_radius` for the double post). Boards have the slot `Face` with `fit_uv`, origin bottom centre, front facing -Y; posts have the slot `Post`.
 
 `boom_gate`: one file per piece, all with the same sizes. Fields: `piece` (`housing`, `arm`, `rest_post`), `arm_length`, `arm_height`, `arm_thickness`, `band_length` (≤ `arm_length`, at most 256 bands), `housing_size`, `rest_post_size` (≥ `arm_thickness` + 0.04), `footing_height` (below the arm's underside).
 

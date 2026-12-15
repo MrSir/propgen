@@ -63,7 +63,7 @@ Prop file errors start with the exact path of the field. List items are counted 
 |---|---|
 | `builder: must be an object` | `builder` holds `{ "type": …, … }`. |
 | `builder: cannot be combined with ['parts']` (or `['collision']`) | A builder makes both; remove the lists. |
-| `builder.type: must be one of ['boom_gate'], is X` | Use a known builder. |
+| `builder.type: must be one of ['boom_gate', 'sign'], is X` | Use a known builder. |
 | `builder: unknown fields [...]` | Remove or fix the field. See [Builders](Builders). |
 | `builder.piece: must be one of ['housing', 'arm', 'rest_post']` | Pick a piece. |
 | `builder.band_length: must not be longer than arm_length` | Shorten the bands. |
