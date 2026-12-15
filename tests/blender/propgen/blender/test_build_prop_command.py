@@ -12,6 +12,9 @@ from tests.constants import (
     EXAMPLE_CRATE_NAME,
     EXAMPLE_CRATE_SLOTS,
     EXAMPLE_CRATE_TRIANGLES,
+    SIGN_PIECE_SUMMARIES,
+    SIGN_RECTANGLE_FACE_COUNT,
+    SIGN_RECTANGLE_FRONT_UV_SPAN,
 )
 
 
@@ -87,3 +90,42 @@ def test_run_writes_each_boom_gate_piece_with_its_collision(
     assert slots == meshes[name].slots
     assert triangles == meshes[name].triangle_count
     assert pytest.approx(size, abs=BLENDER_SIZE_TOLERANCE) == meshes[name].dimensions
+
+
+@pytest.mark.parametrize("piece", sorted(SIGN_PIECE_SUMMARIES))
+def test_run_writes_each_sign_piece_with_its_collision(
+    piece: str,
+    built_signs: dict[str, list[Path]],
+    snapshots: FbxSnapshotTaker,
+) -> None:
+    name, triangles, size, collision_count, slots = SIGN_PIECE_SUMMARIES[piece]
+    written = built_signs[piece]
+
+    meshes = snapshots.meshes(written[0])
+
+    assert 1 == len(written)
+    assert [name, *(f"UCX_{name}_{index:02d}" for index in range(collision_count))] == sorted(meshes)
+    assert slots == meshes[name].slots
+    assert triangles == meshes[name].triangle_count
+    assert pytest.approx(size, abs=BLENDER_SIZE_TOLERANCE) == meshes[name].dimensions
+
+
+def test_run_fits_the_triangle_board_face_to_the_unit_square(
+    built_signs: dict[str, list[Path]],
+    snapshots: FbxSnapshotTaker,
+) -> None:
+    spans = snapshots.meshes(built_signs["board_triangle"][0])["SignBoardTriangle"].uv_spans
+
+    assert pytest.approx((1.0, 1.0), abs=BLENDER_SIZE_TOLERANCE) in list(spans)
+
+
+def test_run_splits_the_rectangle_board_face_across_the_bend(
+    built_signs: dict[str, list[Path]],
+    snapshots: FbxSnapshotTaker,
+) -> None:
+    spans = snapshots.meshes(built_signs["board_rectangle"][0])["SignBoardRectangle"].uv_spans
+
+    matching = [
+        span for span in spans if span == pytest.approx(SIGN_RECTANGLE_FRONT_UV_SPAN, abs=BLENDER_SIZE_TOLERANCE)
+    ]
+    assert SIGN_RECTANGLE_FACE_COUNT == len(matching)

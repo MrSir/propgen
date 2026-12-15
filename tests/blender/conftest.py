@@ -14,7 +14,9 @@ from tests.constants import (
     EXAMPLES_FOLDER,
     OUTPUT_FOLDER,
     PARAMETER_FILE_NAME,
+    SIGN_PIECE_SUMMARIES,
 )
+from tests.helpers import sign_fields
 
 TEST_CUBE = {
     "format_version": 1,
@@ -52,6 +54,17 @@ def built_example_boom_gate(tmp_path_factory: pytest.TempPathFactory) -> dict[st
         )[1]
         for piece in BOOM_GATE_PIECE_SUMMARIES
     }
+
+
+@pytest.fixture(scope="session")
+def built_signs(tmp_path_factory: pytest.TempPathFactory) -> dict[str, list[Path]]:
+    built = {}
+    for piece, (name, *_) in SIGN_PIECE_SUMMARIES.items():
+        folder = tmp_path_factory.mktemp(BLENDER_PROPS_FOLDER)
+        params = folder / PARAMETER_FILE_NAME
+        params.write_text(json.dumps({"format_version": 1, "name": name, "builder": sign_fields(piece=piece)}))
+        built[piece] = build(folder, params)[1]
+    return built
 
 
 @pytest.fixture

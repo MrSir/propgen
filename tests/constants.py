@@ -50,6 +50,27 @@ BOOM_GATE_FIELDS = {
     "rest_post_size": 0.16,
     "footing_height": 0.15,
 }
+SIGN_FIELDS = {
+    "type": "sign",
+    "piece": "board_rectangle",
+    "board_width": 1.2,
+    "board_height": 0.8,
+    "board_thickness": 0.02,
+    "board_bend": 0.03,
+    "post_height": 2.2,
+    "post_radius": 0.04,
+    "post_spacing": 1.0,
+}
+SIGN_PIECE_SUMMARIES = {
+    "board_rectangle": ("SignBoardRectangle", 36, (1.2, 0.05, 0.8), 1, ("Face",)),
+    "board_triangle": ("SignBoardTriangle", 8, (1.2, 0.02, 0.8), 1, ("Face",)),
+    "post_single": ("SignPostSingle", 44, (0.08, 0.08, 2.2), 1, ("Post",)),
+    "post_double": ("SignPostDouble", 88, (1.08, 0.08, 2.2), 2, ("Post",)),
+}
+SIGN_RECTANGLE_FRONT_UV_SPAN = (0.25, 1.0)
+SIGN_RECTANGLE_FACE_COUNT = 8
+SIGN_BEND_SEGMENTS_EXPECTED = 4
+SIGN_POST_SEGMENTS_EXPECTED = 12
 BOOM_GATE_ARM_LENGTH = 6.0
 BOOM_GATE_LENGTH_TOLERANCE = 0.01
 WELD_DECIMALS = 6

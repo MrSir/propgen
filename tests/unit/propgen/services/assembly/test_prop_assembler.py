@@ -6,11 +6,13 @@ from propgen.services.mesh.shape import Shape
 from propgen.services.params.prop_parameters import BoxSpec, CollisionParameters, PartParameters, PropParameters
 from propgen.services.primitives.primitive_factory import PrimitiveFactory
 from propgen.services.uv.box_projector import BoxProjector
+from propgen.services.uv.fit_projector import FitProjector
 from tests.constants import OTHER_SLOT_NAME, PROP_NAME, SLOT_NAME
 
 TRIANGLE = Shape(((0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)), ((0, 1, 2),), (False,))
 UVS = (((0.0, 0.0), (1.0, 0.0), (0.0, 1.0)),)
 SHIFT = Placement(origin=(0.0, 0.0, 5.0))
+FIT_UVS = (((0.5, 0.5), (1.0, 0.5), (0.5, 1.0)),)
 
 
 def parameters() -> PropParameters:
@@ -31,7 +33,7 @@ def test_mesh_places_each_part_before_projecting(mocker: pytest_mock.MockerFixtu
     projector = mocker.MagicMock(spec=BoxProjector)
     projector.project.return_value = UVS
 
-    mesh = PropAssembler(factory, projector).mesh(parameters())
+    mesh = PropAssembler(factory, projector, mocker.MagicMock(spec=FitProjector)).mesh(parameters())
 
     assert [
         mocker.call(BoxSpec((1.0, 1.0, 1.0))),
@@ -49,7 +51,9 @@ def test_collision_places_each_shape(mocker: pytest_mock.MockerFixture) -> None:
     factory.shape.return_value = TRIANGLE
     projector = mocker.MagicMock(spec=BoxProjector)
 
-    assert (TRIANGLE.placed(SHIFT),) == PropAssembler(factory, projector).collision(parameters())
+    assert (TRIANGLE.placed(SHIFT),) == PropAssembler(
+        factory, projector, mocker.MagicMock(spec=FitProjector)
+    ).collision(parameters())
 
     factory.shape.assert_called_once_with(BoxSpec((3.0, 3.0, 3.0)))
     projector.project.assert_not_called()
@@ -59,7 +63,27 @@ def test_create_prop_assembler(mocker: pytest_mock.MockerFixture) -> None:
     assembler_class = mocker.patch("propgen.services.assembly.prop_assembler.PropAssembler")
     factory_class = mocker.patch("propgen.services.assembly.prop_assembler.PrimitiveFactory")
     create_projector = mocker.patch("propgen.services.assembly.prop_assembler.create_box_projector")
+    fit_projector_class = mocker.patch("propgen.services.assembly.prop_assembler.FitProjector")
 
     assert assembler_class.return_value == create_prop_assembler()
 
-    assembler_class.assert_called_once_with(factory_class.return_value, create_projector.return_value)
+    assembler_class.assert_called_once_with(
+        factory_class.return_value, create_projector.return_value, fit_projector_class.return_value
+    )
+
+
+def test_mesh_projects_a_fit_uv_part_with_the_fit_projector(mocker: pytest_mock.MockerFixture) -> None:
+    factory = mocker.MagicMock(spec=PrimitiveFactory)
+    factory.shape.return_value = TRIANGLE
+    projector = mocker.MagicMock(spec=BoxProjector)
+    projector.project.return_value = UVS
+    fit_projector = mocker.MagicMock(spec=FitProjector)
+    fit_projector.project.return_value = FIT_UVS
+    fitted = PartParameters(BoxSpec((1.0, 1.0, 1.0)), SHIFT, SLOT_NAME, fit_uv=True)
+    plain = PartParameters(BoxSpec((2.0, 2.0, 2.0)), Placement(), OTHER_SLOT_NAME)
+
+    mesh = PropAssembler(factory, projector, fit_projector).mesh(PropParameters(PROP_NAME, (1.0,), (fitted, plain), ()))
+
+    fit_projector.project.assert_called_once_with(TRIANGLE.placed(SHIFT))
+    projector.project.assert_called_once_with(TRIANGLE)
+    assert FIT_UVS + UVS == mesh.face_uvs
