@@ -1,10 +1,11 @@
 from typing import Any
 
 from propgen.services.builders.boom_gate_parameters import BoomGateParameters
+from propgen.services.builders.sign_parameters import SignParameters
 from propgen.services.geometry.vector_math import Vector3, dot, polygon_normal, subtract
 from propgen.services.mesh.shape import Shape
 from propgen.services.params.prop_parameters import BoxSpec, CollisionParameters, PartParameters
-from tests.constants import BOOM_GATE_FIELDS
+from tests.constants import BOOM_GATE_FIELDS, SIGN_FIELDS
 
 
 def centre(points: tuple[Vector3, ...]) -> Vector3:
@@ -44,6 +45,16 @@ def boom_gate_parameters(**overrides: Any) -> BoomGateParameters:
     fields = boom_gate_fields(**overrides)
     del fields["type"]
     return BoomGateParameters(**fields)
+
+
+def sign_fields(**overrides: Any) -> dict[str, Any]:
+    return {**SIGN_FIELDS, **overrides}
+
+
+def sign_parameters(**overrides: Any) -> SignParameters:
+    fields = sign_fields(**overrides)
+    del fields["type"]
+    return SignParameters(**fields)
 
 
 def box_extent(part: PartParameters | CollisionParameters, axis: int) -> tuple[float, float]:

@@ -40,6 +40,7 @@ class PartParameters:
     primitive: PrimitiveSpec
     placement: Placement
     slot: str
+    fit_uv: bool = False
 
 
 @dataclass(frozen=True)

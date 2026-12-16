@@ -36,6 +36,7 @@ Every field of a prop file, with its type, default and limits. The conventions a
 |---|---|---|---|
 | `primitive` | string | required | `box`, `cylinder`, `tube` or `extrusion` |
 | `slot` | string | required | not empty |
+| `fit_uv` | boolean | optional, default `false` | `true` maps the part's faces onto 0 to 1 over its X and Z bounds (back faces mirrored) instead of box-projecting them. |
 | placement | | | see above |
 | the primitive's fields | | | see below |
 
@@ -91,7 +92,7 @@ A clockwise profile fails with `must run counter-clockwise`; reverse the point o
 
 | Field | Type | Default | Limits |
 |---|---|---|---|
-| `type` | string | required | `boom_gate` |
+| `type` | string | required | `boom_gate` or `sign` |
 | the builder's fields | | | see [Builders](Builders#boom_gate) |
 
 ## Generic constants

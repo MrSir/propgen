@@ -82,6 +82,22 @@ def test_read_every_primitive_with_placement(reader: PropParameterReader) -> Non
     ) == read(reader, parts=parts).parts
 
 
+def test_read_part_fit_uv_defaults_to_off_and_can_be_switched_on(reader: PropParameterReader) -> None:
+    parts = [{**BOX_PART}, {**BOX_PART, "fit_uv": True}]
+
+    assert (False, True) == tuple(part.fit_uv for part in read(reader, parts=parts).parts)
+
+
+def test_read_rejects_a_fit_uv_that_is_not_a_flag(reader: PropParameterReader) -> None:
+    rejects(reader, r"parts\[0\].fit_uv: must be true or false", parts=[{**BOX_PART, "fit_uv": 1}])
+
+
+def test_read_collision_rejects_fit_uv(reader: PropParameterReader) -> None:
+    collision = [{"primitive": "box", "size": [1, 1, 1], "fit_uv": True}]
+
+    rejects(reader, r"collision\[0\]: unknown fields \['fit_uv'\]", collision=collision)
+
+
 def test_read_tube_caps_by_default(reader: PropParameterReader) -> None:
     parts = [{"primitive": "tube", "slot": "a", "path": [[0, 0, 0], [1, 0, 0]], "radius": 0.1}]
     assert read(reader, parts=parts).parts[0].primitive == TubeSpec(

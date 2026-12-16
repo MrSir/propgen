@@ -16,6 +16,7 @@ from propgen.constants import (
     LOD_RATIO_LIMITS,
     PARAMETER_FORMAT_VERSION,
     PART_COUNT_LIMITS,
+    PART_KEYS,
     PART_PRIMITIVES,
     PATH_POINT_LIMITS,
     PLACEMENT_KEYS,
@@ -102,8 +103,13 @@ class PropParameterReader:
 
     def _part(self, fields: FieldReader) -> PartParameters:
         primitive = self._primitive(fields, PART_PRIMITIVES)
-        fields.reject_unknown((*PLACEMENT_KEYS, *self._keys(fields), "slot"))
-        return PartParameters(primitive=primitive, placement=self._placement(fields), slot=fields.text("slot"))
+        fields.reject_unknown((*PLACEMENT_KEYS, *self._keys(fields), *PART_KEYS))
+        return PartParameters(
+            primitive=primitive,
+            placement=self._placement(fields),
+            slot=fields.text("slot"),
+            fit_uv=fields.flag("fit_uv", False),
+        )
 
     def _collision(self, fields: FieldReader) -> tuple[CollisionParameters, ...]:
         if not fields.has("collision"):

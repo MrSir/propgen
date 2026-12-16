@@ -1,6 +1,6 @@
 # UVs and Texel Density
 
-propgen never asks for UVs. Every face is box-projected in world space at a fixed scale, so props need no hand UV work and every prop in a game shows the same texture detail per metre.
+propgen never asks for UVs. Unless a part sets `fit_uv` (see below), every face is box-projected in world space at a fixed scale, so props need no hand UV work and every prop in a game shows the same texture detail per metre.
 
 ## The rule
 
@@ -38,6 +38,10 @@ UVs come from placed positions, so:
 - Moving a part changes its UVs (the texture slides), but never their scale.
 
 Round shapes are projected per face too: a cylinder's sides switch between X and Y projection round the ring, which is invisible with noisy tileables.
+
+## Fitted faces (`fit_uv`)
+
+A part with `"fit_uv": true` is not box-projected. Every face gets U from the part's X range and V from its Z range, each scaled to 0–1, and faces that look toward +Y are mirrored in U so the back reads correctly. Use it for a face that shows one image once, such as a sign board; the image is stretched to the part's size, so texel density is the image's.
 
 ## Texel density in the engine
 

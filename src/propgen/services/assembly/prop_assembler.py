@@ -3,18 +3,21 @@ from propgen.services.mesh.shape import Shape
 from propgen.services.params.prop_parameters import PropParameters
 from propgen.services.primitives.primitive_factory import PrimitiveFactory
 from propgen.services.uv.box_projector import BoxProjector, create_box_projector
+from propgen.services.uv.fit_projector import FitProjector
 
 
 class PropAssembler:
-    def __init__(self, factory: PrimitiveFactory, projector: BoxProjector) -> None:
+    def __init__(self, factory: PrimitiveFactory, projector: BoxProjector, fit_projector: FitProjector) -> None:
         self._factory = factory
         self._projector = projector
+        self._fit_projector = fit_projector
 
     def mesh(self, parameters: PropParameters) -> Mesh:
         accumulator = MeshAccumulator()
         for part in parameters.parts:
             shape = self._factory.shape(part.primitive).placed(part.placement)
-            accumulator.add(shape, self._projector.project(shape), part.slot)
+            projector = self._fit_projector if part.fit_uv else self._projector
+            accumulator.add(shape, projector.project(shape), part.slot)
         return accumulator.build()
 
     def collision(self, parameters: PropParameters) -> tuple[Shape, ...]:
@@ -22,4 +25,4 @@ class PropAssembler:
 
 
 def create_prop_assembler() -> PropAssembler:
-    return PropAssembler(PrimitiveFactory(), create_box_projector())
+    return PropAssembler(PrimitiveFactory(), create_box_projector(), FitProjector())

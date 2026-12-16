@@ -22,6 +22,7 @@ BUILDER_KEY = "builder"
 SHAPE_LIST_KEYS = ("parts", "collision")
 TOP_LEVEL_KEYS = ("format_version", "name", "lod_ratios", *SHAPE_LIST_KEYS, BUILDER_KEY, IGNORED_TOP_LEVEL_KEY)
 PLACEMENT_KEYS = ("primitive", "origin", "rotation_degrees")
+PART_KEYS = ("slot", "fit_uv")
 PRIMITIVE_KEYS = {
     BOX_PRIMITIVE: ("size",),
     CYLINDER_PRIMITIVE: ("radius", "height", "segments"),
@@ -59,7 +60,8 @@ BLENDER_ENTRY_SCRIPT = "entry.py"
 
 BUILDER_TYPE_KEY = "type"
 BOOM_GATE_BUILDER = "boom_gate"
-BUILDER_TYPES = (BOOM_GATE_BUILDER,)
+SIGN_BUILDER = "sign"
+BUILDER_TYPES = (BOOM_GATE_BUILDER, SIGN_BUILDER)
 BOOM_GATE_HOUSING = "housing"
 BOOM_GATE_ARM = "arm"
 BOOM_GATE_REST_POST = "rest_post"
@@ -90,3 +92,27 @@ BOOM_GATE_COUNTERWEIGHT_LENGTH_RATIO = 0.75
 BOOM_GATE_COUNTERWEIGHT_HEIGHT_RATIO = 0.5
 BOOM_GATE_PRONG_THICKNESS = 0.02
 HUB_AXIS_ROTATION_DEGREES = (-90.0, 0.0, 0.0)
+
+SIGN_BOARD_RECTANGLE = "board_rectangle"
+SIGN_BOARD_TRIANGLE = "board_triangle"
+SIGN_POST_SINGLE = "post_single"
+SIGN_POST_DOUBLE = "post_double"
+SIGN_PIECES = (SIGN_BOARD_RECTANGLE, SIGN_BOARD_TRIANGLE, SIGN_POST_SINGLE, SIGN_POST_DOUBLE)
+SIGN_PIECE_KEY = "piece"
+SIGN_SIZE_KEYS = (
+    "board_width",
+    "board_height",
+    "board_thickness",
+    "board_bend",
+    "post_height",
+    "post_radius",
+    "post_spacing",
+)
+SIGN_KEYS = (BUILDER_TYPE_KEY, SIGN_PIECE_KEY, *SIGN_SIZE_KEYS)
+SIGN_BEND_LIMITS = (0.0, 1000.0)
+SIGN_BEND_SEGMENTS = 4
+SIGN_MAX_BEND_RATIO = 0.25
+SIGN_FACE_SLOT = "Face"
+SIGN_POST_SLOT = "Post"
+SIGN_POST_SEGMENTS = 12
+UPRIGHT_ROTATION_DEGREES = (90.0, 0.0, 0.0)

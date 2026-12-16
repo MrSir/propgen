@@ -25,8 +25,27 @@ A builder makes a prop's `parts` and `collision` from a few sizes, so a prop tha
 | `type` | Makes |
 |---|---|
 | `boom_gate` | A road barrier in three pieces: housing, arm and rest post. |
+| `sign` | A sign in four pieces: a bent rectangular board, a flat triangular board, a single post and a double post. |
 
 The builder's proportions that are not fields (footing margin, cap overhang, hub radius and so on) are generic constants in `src/propgen/constants.py`, named `BOOM_GATE_*`.
+
+## `sign`
+
+A road sign on a post. Four meshes, one file each, all with the same sizes and a different `piece`. A board is one mesh with the slot `Face`, its origin at the bottom centre and its front facing -Y; its `fit_uv` mapping spans the front face exactly 0 to 1, so one image shows once across it. A post is one or two cylinders with the slot `Post`, origin on the ground.
+
+| Field | Type | Limits | Meaning |
+|---|---|---|---|
+| `type` | string | `sign` | |
+| `piece` | string | `board_rectangle`, `board_triangle`, `post_single` or `post_double` | Which mesh this file makes. |
+| `board_width` | number | size | Board width (the triangle's base). |
+| `board_height` | number | size | Board height. |
+| `board_thickness` | number | size | Board thickness. |
+| `board_bend` | number | 0 to 0.25 × `board_width` | How far the rectangle's centre bulges toward the front. The triangle is flat. |
+| `post_height` | number | size | Post height. |
+| `post_radius` | number | size | Post radius. |
+| `post_spacing` | number | size, at least 2 × `post_radius` for `post_double` | Distance between the two posts' centres. |
+
+Collision is one box per board and one cylinder per post.
 
 ## `boom_gate`
 
