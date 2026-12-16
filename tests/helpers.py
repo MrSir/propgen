@@ -1,11 +1,12 @@
 from typing import Any
 
 from propgen.services.builders.boom_gate_parameters import BoomGateParameters
+from propgen.services.builders.cut_face_parameters import CutFaceParameters
 from propgen.services.builders.sign_parameters import SignParameters
 from propgen.services.geometry.vector_math import Vector3, dot, polygon_normal, subtract
 from propgen.services.mesh.shape import Shape
 from propgen.services.params.prop_parameters import BoxSpec, CollisionParameters, PartParameters
-from tests.constants import BOOM_GATE_FIELDS, SIGN_FIELDS
+from tests.constants import BOOM_GATE_FIELDS, CUT_FACE_FIELDS, SIGN_FIELDS
 
 
 def centre(points: tuple[Vector3, ...]) -> Vector3:
@@ -61,3 +62,13 @@ def box_extent(part: PartParameters | CollisionParameters, axis: int) -> tuple[f
     assert isinstance(part.primitive, BoxSpec)
     half = part.primitive.size[axis] / 2.0
     return part.placement.origin[axis] - half, part.placement.origin[axis] + half
+
+
+def cut_face_fields(**overrides: Any) -> dict[str, Any]:
+    return {**CUT_FACE_FIELDS, **overrides}
+
+
+def cut_face_parameters(**overrides: Any) -> CutFaceParameters:
+    fields = cut_face_fields(**overrides)
+    del fields["type"]
+    return CutFaceParameters(**fields)
