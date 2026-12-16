@@ -3,7 +3,7 @@
 ![unit](https://img.shields.io/codecov/c/github/MrSir/propgen?flag=unit&label=unit)
 ![integration](https://img.shields.io/codecov/c/github/MrSir/propgen?flag=integration&label=integration)
 
-Builds low-poly props from a parameter file: boxes, cylinders, tubes along a path and extruded profiles, with box-projected UVs at 1 UV unit = 1 m, decimated LODs and `UCX_` collision. Exports FBX through headless Blender. Builders make whole props from a few sizes; the first, `boom_gate`, makes a road barrier's housing, arm and rest post.
+Builds low-poly props from a parameter file: boxes, cylinders, tubes along a path and extruded profiles, with box-projected UVs at 1 UV unit = 1 m, decimated LODs and `UCX_` collision. Exports FBX through headless Blender. Builders make whole props from a few sizes; `boom_gate` makes a road barrier's housing, arm and rest post, and `cut_face` makes seeded quarry rock-face pieces.
 
 The full manual is the [wiki](wiki/Home.md), published to this repository's GitHub wiki.
 

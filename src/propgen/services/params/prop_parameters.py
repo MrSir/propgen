@@ -31,7 +31,13 @@ class ExtrusionSpec:
     depth: float
 
 
-PrimitiveSpec: TypeAlias = BoxSpec | CylinderSpec | TubeSpec | ExtrusionSpec
+@dataclass(frozen=True)
+class MeshSpec:
+    positions: tuple[Vector3, ...]
+    faces: tuple[tuple[int, ...], ...]
+
+
+PrimitiveSpec: TypeAlias = BoxSpec | CylinderSpec | TubeSpec | ExtrusionSpec | MeshSpec
 CollisionSpec: TypeAlias = BoxSpec | CylinderSpec
 
 

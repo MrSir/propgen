@@ -49,6 +49,8 @@ A builder makes `parts` and `collision` from a few sizes. Run `report` to see wh
 | `arm` | the pivot; the arm runs along +X for `arm_length`, raised by −90° about Y | `BandRed`, `BandWhite` |
 | `rest_post` | ground under the arm's centre line | `Footing`, `Post` |
 
+`cut_face`: one file per piece. Fields: `piece` (`straight`, `in_corner`, `out_corner`), `seed`, `width`, `height`, `depth`, `edge_margin`, `lean`, `bedding_spacing`, `drill_spacing`, `fracture`, `corner_degrees`, `collision_width`. One slot `Rock`; an open displaced face with ragged edges `edge_margin` wide, collision as boxes along the wall. Details in the wiki's `Builders` page.
+
 The arm's pivot is at `(0, housing_size / 2 + 1.5 × arm_thickness, arm_height)` in the housing's space (`BoomGateParameters.hinge_offset` is its Y). The full description is in the wiki's `Builders` page.
 
 ## Commands

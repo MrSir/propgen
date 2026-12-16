@@ -26,6 +26,7 @@ A builder makes a prop's `parts` and `collision` from a few sizes, so a prop tha
 |---|---|
 | `boom_gate` | A road barrier in three pieces: housing, arm and rest post. |
 | `sign` | A sign in four pieces: a bent rectangular board, a flat triangular board, a single post and a double post. |
+| `cut_face` | A quarry rock face in three pieces: straight, inside corner and outside corner. |
 
 The builder's proportions that are not fields (footing margin, cap overhang, hub radius and so on) are generic constants in `src/propgen/constants.py`, named `BOOM_GATE_*`.
 
@@ -46,6 +47,25 @@ A road sign on a post. Four meshes, one file each, all with the same sizes and a
 | `post_spacing` | number | size, at least 2 × `post_radius` for `post_double` | Distance between the two posts' centres. |
 
 Collision is one box per board and one cylinder per post.
+
+## `cut_face`
+
+A quarry rock face, one bench high, to tile side by side. One mesh per file, slot `Rock`, origin at the wall's base centre, front facing -Y. The surface is a displaced grid with horizontal bedding ledges, vertical drill half-pipes, leaning faces and smooth fracture noise, all seeded: the same seed gives the same mesh. It is open (no back or sides) and meant to sit against the wall it hides. Left and right edges are ragged and reach `edge_margin` past `width / 2` so neighbours overlap. Collision is a row of boxes about `collision_width` long, as deep as the face's mean relief.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `type` | string | `cut_face` |
+| `piece` | string | `straight`, `in_corner` or `out_corner` |
+| `seed` | integer | 0 to 2147483647 |
+| `width`, `height` | number | Size in metres; `height` is exact. |
+| `depth` | number | Greatest relief of the face from its back plane. |
+| `edge_margin` | number | 0.1 to 10 m of overlap on each side. |
+| `lean` | number | -0.5 to 0.5; positive leans the face back with height. |
+| `bedding_spacing` | number | Bed height, at most `height`. |
+| `drill_spacing` | number | Distance between drill lines. |
+| `fracture` | number | 0 to 2; strength of bed steps and noise. |
+| `corner_degrees` | number | 10 to 120; the bend of a corner piece, ignored for `straight`. |
+| `collision_width` | number | Length of one collision box. |
 
 ## `boom_gate`
 

@@ -1,10 +1,19 @@
 import pytest
 import pytest_mock
 
-from propgen.services.params.prop_parameters import BoxSpec, CylinderSpec, ExtrusionSpec, PrimitiveSpec, TubeSpec
+from propgen.services.params.prop_parameters import (
+    BoxSpec,
+    CylinderSpec,
+    ExtrusionSpec,
+    MeshSpec,
+    PrimitiveSpec,
+    TubeSpec,
+)
 from propgen.services.primitives.primitive_factory import PrimitiveFactory
 from tests.constants import (
     BOX_SIZE,
+    CUT_FACE_MESH_FACES,
+    CUT_FACE_MESH_POSITIONS,
     CYLINDER_HEIGHT,
     CYLINDER_RADIUS,
     CYLINDER_SEGMENTS,
@@ -46,6 +55,14 @@ def test_shape(
     assert primitive.return_value.shape.return_value == PrimitiveFactory().shape(spec)
 
     primitive.assert_called_once_with(*arguments)
+
+
+def test_shape_of_a_mesh_spec_keeps_its_positions_and_faces_flat() -> None:
+    shape = PrimitiveFactory().shape(MeshSpec(CUT_FACE_MESH_POSITIONS, CUT_FACE_MESH_FACES))
+
+    assert CUT_FACE_MESH_POSITIONS == shape.positions
+    assert CUT_FACE_MESH_FACES == shape.faces
+    assert (False,) == shape.smooth
 
 
 def test_shape_rejects_an_unknown_spec() -> None:

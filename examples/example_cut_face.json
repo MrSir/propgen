@@ -1,0 +1,29 @@
+{
+  "format_version": 1,
+  "name": "CutFace",
+  "lod_ratios": [
+    1.0,
+    0.4,
+    0.15
+  ],
+  "builder": {
+    "type": "cut_face",
+    "piece": "straight",
+    "seed": 11,
+    "width": 14.0,
+    "height": 15.0,
+    "depth": 1.6,
+    "edge_margin": 1.5,
+    "lean": 0.06,
+    "bedding_spacing": 3.0,
+    "drill_spacing": 3.5,
+    "fracture": 0.8,
+    "corner_degrees": 90.0,
+    "collision_width": 3.5
+  },
+  "game": {
+    "material_instances": {
+      "Rock": "MI_Prop_Concrete"
+    }
+  }
+}

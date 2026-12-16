@@ -84,3 +84,25 @@ BOOM_GATE_PIECE_SUMMARIES = {
     "arm": ("ExampleBoomGateArm", 96, 144, (6.0, 0.1, 0.1), 1, ("BandRed", "BandWhite")),
     "rest_post": ("ExampleBoomGateRestPost", 32, 48, (0.36, 0.36, 1.05), 2, ("Footing", "Post")),
 }
+
+CUT_FACE_FIELDS = {
+    "type": "cut_face",
+    "piece": "straight",
+    "seed": 5,
+    "width": 10.0,
+    "height": 9.0,
+    "depth": 1.5,
+    "edge_margin": 1.0,
+    "lean": 0.05,
+    "bedding_spacing": 3.0,
+    "drill_spacing": 3.0,
+    "fracture": 0.8,
+    "corner_degrees": 90.0,
+    "collision_width": 3.5,
+}
+CUT_FACE_EXAMPLE_FILE_NAME = "example_cut_face.json"
+CUT_FACE_EXAMPLE_NAME = "CutFace"
+CUT_FACE_STRAIGHT_COLLISION_COUNT = 4
+CUT_FACE_CORNER_HALF_ANGLE = 45.0
+CUT_FACE_MESH_POSITIONS = ((0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (1.0, 0.0, 1.0), (0.0, 0.0, 1.0))
+CUT_FACE_MESH_FACES = ((0, 1, 2, 3),)
