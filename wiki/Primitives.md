@@ -7,6 +7,7 @@ Four shapes make every prop. Each is built in its own local space, then placed b
 | `box` | centre | flat | 8 | 12 |
 | `cylinder` | centre of the base | smooth sides, flat caps | 4 × segments | 4 × segments − 4 |
 | `tube` | the path's own coordinates | smooth sides, flat caps | (points + 2) × segments when capped | 2 × segments × (points − 1) + caps |
+| `MeshSpec` (builder-only, no JSON form) | positions and faces given by a builder, such as `cut_face` | flat |
 | `extrusion` | the profile's own coordinates | flat | 2 × profile points | 2 × points + 2 × (points − 2) |
 
 "Flat" faces get one normal each; "smooth" faces share normals round the ring. The Blender adapter writes these as per-face smooth flags, and the FBX is exported with face smoothing, so engines keep the same shading.

@@ -1,5 +1,12 @@
 from propgen.services.mesh.shape import Shape
-from propgen.services.params.prop_parameters import BoxSpec, CylinderSpec, ExtrusionSpec, PrimitiveSpec, TubeSpec
+from propgen.services.params.prop_parameters import (
+    BoxSpec,
+    CylinderSpec,
+    ExtrusionSpec,
+    MeshSpec,
+    PrimitiveSpec,
+    TubeSpec,
+)
 from propgen.services.primitives.box import BoxPrimitive
 from propgen.services.primitives.cylinder import CylinderPrimitive
 from propgen.services.primitives.extrusion import ExtrusionPrimitive
@@ -16,4 +23,6 @@ class PrimitiveFactory:
             return TubePrimitive(spec.path, spec.radius, spec.segments, spec.capped).shape()
         if isinstance(spec, ExtrusionSpec):
             return ExtrusionPrimitive(spec.profile, spec.depth).shape()
+        if isinstance(spec, MeshSpec):
+            return Shape(spec.positions, spec.faces, tuple(False for _ in spec.faces))
         raise TypeError(f"unknown primitive {spec!r}")
