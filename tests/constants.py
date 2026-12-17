@@ -106,3 +106,28 @@ CUT_FACE_STRAIGHT_COLLISION_COUNT = 4
 CUT_FACE_CORNER_HALF_ANGLE = 45.0
 CUT_FACE_MESH_POSITIONS = ((0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (1.0, 0.0, 1.0), (0.0, 0.0, 1.0))
 CUT_FACE_MESH_FACES = ((0, 1, 2, 3),)
+
+EXAMPLE_FENCE_FILE_PATTERN = "example_fence_{piece}.json"
+FENCE_FIELDS = {
+    "type": "fence",
+    "piece": "span",
+    "span_length": 2.0,
+    "post_height": 1.2,
+    "post_radius": 0.06,
+    "rail_radius": 0.04,
+    "post_segments": 8,
+    "rail_segments": 8,
+    "rail_heights": [0.5, 1.0],
+    "end_overlap": 0.06,
+    "sag": 0.02,
+    "lean": 0.0,
+    "post_embed": 0.1,
+}
+RUN_SPAN_LENGTH = 2.5
+RUN_PIVOT_HEIGHT = 0.8
+RUN_VARIANTS = 3
+RUN_TOLERANCE = 1e-9
+FENCE_PIECE_SUMMARIES = {
+    "post": ("ExampleFencePost", 28, (0.12, 0.12, 1.3), 1, ("Post",)),
+    "span": ("ExampleFenceSpan", 152, (2.12214, 0.08, 0.59999), 1, ("Rail",)),
+}

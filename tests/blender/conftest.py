@@ -11,7 +11,9 @@ from tests.constants import (
     BOOM_GATE_PIECE_SUMMARIES,
     EXAMPLE_BOOM_GATE_FILE_PATTERN,
     EXAMPLE_CRATE_FILE_NAME,
+    EXAMPLE_FENCE_FILE_PATTERN,
     EXAMPLES_FOLDER,
+    FENCE_PIECE_SUMMARIES,
     OUTPUT_FOLDER,
     PARAMETER_FILE_NAME,
     SIGN_PIECE_SUMMARIES,
@@ -53,6 +55,17 @@ def built_example_boom_gate(tmp_path_factory: pytest.TempPathFactory) -> dict[st
             tmp_path_factory.mktemp(BLENDER_PROPS_FOLDER), examples / EXAMPLE_BOOM_GATE_FILE_PATTERN.format(piece=piece)
         )[1]
         for piece in BOOM_GATE_PIECE_SUMMARIES
+    }
+
+
+@pytest.fixture(scope="session")
+def built_example_fence(tmp_path_factory: pytest.TempPathFactory) -> dict[str, list[Path]]:
+    examples = Path(__file__).resolve().parents[2] / EXAMPLES_FOLDER
+    return {
+        piece: build(
+            tmp_path_factory.mktemp(BLENDER_PROPS_FOLDER), examples / EXAMPLE_FENCE_FILE_PATTERN.format(piece=piece)
+        )[1]
+        for piece in FENCE_PIECE_SUMMARIES
     }
 
 
