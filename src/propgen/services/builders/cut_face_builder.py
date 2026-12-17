@@ -101,6 +101,7 @@ class CutFaceBuilder:
             *((0, row) for row in range(rows - 1)),
             *((columns - 1, row) for row in range(rows - 1)),
             *((column, rows - 1) for column in range(columns)),
+            *((column, 0) for column in range(1, columns - 1)),
         )
 
     def _back_position(self, column: int, row: int) -> Vector3:
@@ -108,7 +109,7 @@ class CutFaceBuilder:
         return (x, y + self._parameters.skirt_depth, self._rows[row][0])
 
     def _faces(self) -> tuple[tuple[int, ...], ...]:
-        return (*self._front_faces(), *self._side_faces(), *self._cap_faces())
+        return (*self._front_faces(), *self._side_faces(), *self._cap_faces(), *self._base_faces())
 
     def _back_indices(self) -> dict[tuple[int, int], int]:
         first = len(self._rows) * self._columns
@@ -137,6 +138,12 @@ class CutFaceBuilder:
         return tuple(
             (last * columns + column, last * columns + column + 1, back[column + 1, last], back[column, last])
             for column in range(columns - 1)
+        )
+
+    def _base_faces(self) -> tuple[tuple[int, ...], ...]:
+        back = self._back_indices()
+        return tuple(
+            (column, back[column, 0], back[column + 1, 0], column + 1) for column in range(self._columns - 1)
         )
 
     def _front_faces(self) -> tuple[tuple[int, ...], ...]:
