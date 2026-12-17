@@ -93,9 +93,53 @@ class CutFaceBuilder:
             for column in range(self._columns):
                 x, y, _ = self._plan(self._along(column, row))
                 positions.append((x, y - self._reliefs[row][column], z))
-        return tuple(positions)
+        return (*positions, *(self._back_position(column, row) for column, row in self._rim()))
+
+    def _rim(self) -> tuple[tuple[int, int], ...]:
+        rows, columns = len(self._rows), self._columns
+        return (
+            *((0, row) for row in range(rows - 1)),
+            *((columns - 1, row) for row in range(rows - 1)),
+            *((column, rows - 1) for column in range(columns)),
+        )
+
+    def _back_position(self, column: int, row: int) -> Vector3:
+        x, y, _ = self._plan(self._along(column, row))
+        return (x, y + self._parameters.skirt_depth, self._rows[row][0])
 
     def _faces(self) -> tuple[tuple[int, ...], ...]:
+        return (*self._front_faces(), *self._side_faces(), *self._cap_faces())
+
+    def _back_indices(self) -> dict[tuple[int, int], int]:
+        first = len(self._rows) * self._columns
+        indices = {point: first + index for index, point in enumerate(self._rim())}
+        return indices
+
+    def _side_faces(self) -> tuple[tuple[int, ...], ...]:
+        columns, last = self._columns, len(self._rows) - 1
+        back = self._back_indices()
+        return (
+            *((back[0, row], row * columns, (row + 1) * columns, back[0, row + 1]) for row in range(last)),
+            *(
+                (
+                    row * columns + columns - 1,
+                    back[columns - 1, row],
+                    back[columns - 1, row + 1],
+                    (row + 1) * columns + columns - 1,
+                )
+                for row in range(last)
+            ),
+        )
+
+    def _cap_faces(self) -> tuple[tuple[int, ...], ...]:
+        columns, last = self._columns, len(self._rows) - 1
+        back = self._back_indices()
+        return tuple(
+            (last * columns + column, last * columns + column + 1, back[column + 1, last], back[column, last])
+            for column in range(columns - 1)
+        )
+
+    def _front_faces(self) -> tuple[tuple[int, ...], ...]:
         columns = self._columns
         return tuple(
             (

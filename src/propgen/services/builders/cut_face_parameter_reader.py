@@ -29,6 +29,7 @@ class CutFaceParameterReader:
             fracture=fields.number("fracture", CUT_FACE_FRACTURE_LIMITS),
             corner_degrees=fields.number("corner_degrees", CUT_FACE_CORNER_LIMITS),
             collision_width=fields.number("collision_width", SIZE_LIMITS),
+            skirt_depth=fields.number("skirt_depth", SIZE_LIMITS),
         )
         self._check_bedding(fields, parameters)
         return parameters
