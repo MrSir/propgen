@@ -89,6 +89,17 @@ len(shapes.parts)        # 12 bands
 
 `BoomGateParameters` also gives the derived values `band_count`, `hinge_offset` (the pivot's Y in the housing's space), `hub_radius`, `cabinet_top` and `arm_underside`. Use `hinge_offset` to place the arm in a level from the same sizes.
 
+## Lay a fence run
+
+```python
+from propgen.services.layout.run_layout import RunLayout
+
+run = RunLayout(2.5, 0.775, 3, lambda x, y: 0.1 * x).layout(((0.0, 0.0), (10.0, 0.0)))
+len(run.posts), len(run.spans)    # (5, 4)
+```
+
+The arguments are the span length, the pivot height (the mean of `rail_heights`), the number of span variants and the ground height at `(x, y)`. See [Builders](Builders#laying-a-run) for the transforms. Bad input raises `PropParameterError`.
+
 ## Print a report
 
 ```python

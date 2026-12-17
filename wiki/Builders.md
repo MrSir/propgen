@@ -27,6 +27,7 @@ A builder makes a prop's `parts` and `collision` from a few sizes, so a prop tha
 | `boom_gate` | A road barrier in three pieces: housing, arm and rest post. |
 | `sign` | A sign in four pieces: a bent rectangular board, a flat triangular board, a single post and a double post. |
 | `cut_face` | A quarry rock face in three pieces: straight, inside corner and outside corner. |
+| `fence` | A fence or railing in two pieces: a post and a span of rails. |
 
 The builder's proportions that are not fields (footing margin, cap overhang, hub radius and so on) are generic constants in `src/propgen/constants.py`, named `BOOM_GATE_*`.
 
@@ -169,6 +170,36 @@ Besides the field limits:
 | `builder.band_length: gives N bands, more than 256` | Lengthen the bands. |
 | `builder.arm_height: must put the underside of the arm above footing_height` | Raise the arm or lower the footing; the rest post would have no height. |
 | `builder.rest_post_size: must be at least arm_thickness + 0.04 to hold the arm` | Widen the rest post or thin the arm. |
+
+## `fence`
+
+A fence or railing laid along a line: posts and spans of rails, one file each. Examples: `examples/example_fence_post.json` and `example_fence_span.json`. Every file has all the fields; files of one fence share the sizes and differ in `piece`, and span variants differ in `sag` and `lean`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `piece` | string | `post` or `span`. |
+| `span_length` | number | Distance between two post centres. |
+| `post_height`, `post_radius` | number | The post, a cylinder. |
+| `post_segments`, `rail_segments` | integer | Optional sides of the post and the rails, 3 to 64, default 12. |
+| `rail_radius` | number | Radius of each rail tube. |
+| `rail_heights` | list | 1 to 4 rail centre heights, rising by at least 2 × `rail_radius`; the lowest stays above the ground and the highest below `post_height`. |
+| `end_overlap` | number | How far a rail reaches past each post centre, at most 0.25 × `span_length`. |
+| `post_embed` | number | How far the post and its collision reach below the ground, so it does not hang over the downhill side of a slope. |
+| `sag`, `lean` | number | Dip and sideways (+Y) bow of the rails at mid-span, at most 0.1 × `span_length`. The ends stay put. |
+
+| Piece | Origin | Slot | Collision |
+|---|---|---|---|
+| `post` | ground under the post's centre; the post runs from `-post_embed` to `post_height` | `Post` | one cylinder |
+| `span` | ground under the start post's centre; the rails run along +X for `span_length` | `Rail` | one box from the lowest rail to the highest |
+
+### Laying a run
+
+`propgen.services.layout.run_layout.RunLayout(span_length, pivot_height, variant_count, ground_height)` places the pieces along a polyline of `(x, y)` points; `ground_height(x, y)` gives the ground's Z, and `pivot_height` is the mean of `rail_heights`. `layout(polyline)` returns a `Run`:
+
+- `posts`: a `location` and `yaw_degrees` each. Posts stay vertical. There is one on every polyline point, and each segment is split on its own.
+- `spans`: a `location`, `yaw_degrees`, `pitch_degrees` (positive is nose up), `length_scale` (scale along X) and `variant` index. Each span follows the ground between its two posts, and `length_scale` is its post-to-post distance over `span_length`. A remainder under 0.2 × `span_length` is added to the span before it.
+
+The location of a pitched span is offset so that the rails at `pivot_height` meet both posts. A rail at another height shifts along the run by `(height - pivot_height) * sin(pitch)`, so its ends stay inside the posts only while `sin(pitch)` is at most `(end_overlap + post_radius) / max|height - pivot_height|`. A transform cannot shear the mesh: for steeper ground, lengthen `end_overlap` or bring the rails closer together. Units and axes are propgen's: metres, Z up.
 
 ## Adding a builder
 

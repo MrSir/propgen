@@ -51,6 +51,8 @@ A builder makes `parts` and `collision` from a few sizes. Run `report` to see wh
 
 `cut_face`: one file per piece. Fields: `piece` (`straight`, `in_corner`, `out_corner`), `seed`, `width`, `height`, `depth`, `edge_margin`, `lean`, `bedding_spacing`, `drill_spacing`, `fracture`, `corner_degrees`, `collision_width`. One slot `Rock`; an open displaced face with ragged edges `edge_margin` wide, collision as boxes along the wall. Details in the wiki's `Builders` page.
 
+`fence`: one file per piece. Fields: `piece` (`post`, `span`), `span_length`, `post_height`, `post_radius`, `post_segments`, `rail_radius`, `rail_segments`, `rail_heights`, `end_overlap`, `sag`, `lean`, `post_embed`. A post (slot `Post`) has its origin on the ground and reaches `post_embed` below it; a span (slot `Rail`) has its origin on the ground under the start post's centre and runs along +X for `span_length`. `services/layout/run_layout.py` places both along a polyline (see the wiki's `Builders` page).
+
 The arm's pivot is at `(0, housing_size / 2 + 1.5 × arm_thickness, arm_height)` in the housing's space (`BoomGateParameters.hinge_offset` is its Y). The full description is in the wiki's `Builders` page.
 
 ## Commands
