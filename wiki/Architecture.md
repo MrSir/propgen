@@ -41,6 +41,11 @@ src/propgen/
       sign_parameters.py       SignParameters
       sign_parameter_reader.py reads and checks sign fields
       sign_builder.py          SignBuilder: parameters → PropShapes
+      fence_parameters.py      FenceParameters
+      fence_parameter_reader.py  reads and checks fence fields
+      fence_builder.py         FenceBuilder: parameters → PropShapes
+    layout/
+      run_layout.py            RunLayout: polyline and ground height → post and span transforms
     assembly/
       prop_assembler.py        PropParameters → Mesh, collision Shapes
     review/

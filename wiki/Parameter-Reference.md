@@ -92,7 +92,7 @@ A clockwise profile fails with `must run counter-clockwise`; reverse the point o
 
 | Field | Type | Default | Limits |
 |---|---|---|---|
-| `type` | string | required | `boom_gate` or `sign` |
+| `type` | string | required | `boom_gate`, `sign`, `cut_face` or `fence` |
 | the builder's fields | | | see [Builders](Builders#boom_gate) |
 
 ## Generic constants

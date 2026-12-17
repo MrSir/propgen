@@ -7,7 +7,7 @@ propgen builds low-poly props for a real-time game from one JSON parameter file 
 - **Material slots**, one per slot name used by the parts. The engine maps each slot name to its own material.
 - **Decimated LODs**: one FBX per extra LOD ratio, made with Blender's Decimate modifier.
 - **Convex collision**: boxes and cylinders exported as `UCX_<name>_NN` meshes, the naming Unreal and other engines read as custom collision.
-- **Builders** for props that are easier to describe by a few sizes than by a list of parts. The first is the `boom_gate` builder: a barrier housing with a counterweight, a striped arm with its pivot at the origin, and a rest post.
+- **Builders** for props that are easier to describe by a few sizes than by a list of parts. For example, the `boom_gate` builder makes a barrier housing with a counterweight, a striped arm with its pivot at the origin, and a rest post; the `fence` builder makes the posts and spans that `RunLayout` places along a line.
 
 ```
 <Prop>.json  ──►  propgen report  ──►  counts, bounds, LOD estimates (no Blender)

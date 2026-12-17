@@ -2,11 +2,12 @@ from typing import Any
 
 from propgen.services.builders.boom_gate_parameters import BoomGateParameters
 from propgen.services.builders.cut_face_parameters import CutFaceParameters
+from propgen.services.builders.fence_parameters import FenceParameters
 from propgen.services.builders.sign_parameters import SignParameters
 from propgen.services.geometry.vector_math import Vector3, dot, polygon_normal, subtract
 from propgen.services.mesh.shape import Shape
 from propgen.services.params.prop_parameters import BoxSpec, CollisionParameters, PartParameters
-from tests.constants import BOOM_GATE_FIELDS, CUT_FACE_FIELDS, SIGN_FIELDS
+from tests.constants import BOOM_GATE_FIELDS, CUT_FACE_FIELDS, FENCE_FIELDS, SIGN_FIELDS
 
 
 def centre(points: tuple[Vector3, ...]) -> Vector3:
@@ -72,3 +73,14 @@ def cut_face_parameters(**overrides: Any) -> CutFaceParameters:
     fields = cut_face_fields(**overrides)
     del fields["type"]
     return CutFaceParameters(**fields)
+
+
+def fence_fields(**overrides: Any) -> dict[str, Any]:
+    return {**FENCE_FIELDS, **overrides}
+
+
+def fence_parameters(**overrides: Any) -> FenceParameters:
+    fields = fence_fields(**overrides)
+    del fields["type"]
+    fields["rail_heights"] = tuple(fields["rail_heights"])
+    return FenceParameters(**fields)

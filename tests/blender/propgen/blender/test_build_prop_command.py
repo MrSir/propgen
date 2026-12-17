@@ -12,6 +12,7 @@ from tests.constants import (
     EXAMPLE_CRATE_NAME,
     EXAMPLE_CRATE_SLOTS,
     EXAMPLE_CRATE_TRIANGLES,
+    FENCE_PIECE_SUMMARIES,
     SIGN_PIECE_SUMMARIES,
     SIGN_RECTANGLE_FACE_COUNT,
     SIGN_RECTANGLE_FRONT_UV_SPAN,
@@ -129,3 +130,21 @@ def test_run_splits_the_rectangle_board_face_across_the_bend(
         span for span in spans if span == pytest.approx(SIGN_RECTANGLE_FRONT_UV_SPAN, abs=BLENDER_SIZE_TOLERANCE)
     ]
     assert SIGN_RECTANGLE_FACE_COUNT == len(matching)
+
+
+@pytest.mark.parametrize("piece", sorted(FENCE_PIECE_SUMMARIES))
+def test_run_writes_each_fence_piece_with_its_collision(
+    piece: str,
+    built_example_fence: dict[str, list[Path]],
+    snapshots: FbxSnapshotTaker,
+) -> None:
+    name, triangles, size, collision_count, slots = FENCE_PIECE_SUMMARIES[piece]
+    written = built_example_fence[piece]
+
+    meshes = snapshots.meshes(written[0])
+
+    assert 1 == len(written)
+    assert [name, *(f"UCX_{name}_{index:02d}" for index in range(collision_count))] == sorted(meshes)
+    assert slots == meshes[name].slots
+    assert triangles == meshes[name].triangle_count
+    assert pytest.approx(size, abs=BLENDER_SIZE_TOLERANCE) == meshes[name].dimensions
