@@ -56,6 +56,8 @@ def test_read_accepts_the_limits(overrides: dict[str, Any]) -> None:
         ({"corner_degrees": 150.0}, "builder.corner_degrees"),
         ({"bedding_spacing": 9.5}, "builder.bedding_spacing: must be at most height"),
         ({"width": 0.0}, "builder.width"),
+        ({"skirt_depth": 0.0}, "builder.skirt_depth"),
+        ({"skirt_depth": float("nan")}, "builder.skirt_depth"),
     ],
 )
 def test_read_rejects(overrides: dict[str, Any], problem: str) -> None:

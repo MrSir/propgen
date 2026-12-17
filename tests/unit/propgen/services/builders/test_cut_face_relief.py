@@ -1,5 +1,6 @@
 import pytest
 
+from propgen.constants import CUT_FACE_MAX_RECESS
 from propgen.services.builders.cut_face_relief import CutFaceRelief
 from tests.helpers import cut_face_parameters
 
@@ -44,10 +45,26 @@ def test_at_without_fracture_or_lean_is_the_base_relief_away_from_drill_lines() 
     ])
 
 
-def test_at_leans_back_with_height_in_the_bed() -> None:
-    relief = CutFaceRelief(cut_face_parameters(fracture=0.0, lean=0.1, drill_spacing=1000.0), BED_COUNT)
+@pytest.mark.parametrize(("lean", "step_back"), [(0.05, 0.15), (0.1, 0.2), (-0.1, 0.0)])
+def test_at_leans_back_with_height_in_the_bed(lean: float, step_back: float) -> None:
+    relief = CutFaceRelief(cut_face_parameters(fracture=0.0, lean=lean, drill_spacing=1000.0), BED_COUNT)
 
-    assert relief.at(0.0, 0.0, 0, 0.0) - relief.at(0.0, 3.0, 0, 1.0) == pytest.approx(0.1 * 3.0)
+    assert step_back == pytest.approx(relief.at(0.0, 0.0, 0, 0.0) - relief.at(0.0, 3.0, 0, 1.0))
+
+
+def test_at_caps_the_recess_over_the_whole_height() -> None:
+    relief = CutFaceRelief(cut_face_parameters(fracture=0.0, lean=0.5, drill_spacing=1000.0), BED_COUNT)
+
+    assert CUT_FACE_MAX_RECESS == pytest.approx(relief.at(0.0, 0.0, 0, 0.0) - relief.at(0.0, 9.0, 2, 1.0))
+
+
+def test_at_only_steps_back_from_one_bed_to_the_next() -> None:
+    relief = CutFaceRelief(cut_face_parameters(fracture=1.0, lean=0.0, drill_spacing=1000.0), BED_COUNT)
+
+    reliefs = [relief.at(0.0, 3.0, bed, 0.0) for bed in range(BED_COUNT)]
+
+    assert reliefs == sorted(reliefs, reverse=True)
+    assert reliefs[0] > reliefs[-1]
 
 
 def test_drill_vertices_come_in_fives_inside_the_width() -> None:

@@ -1,7 +1,9 @@
+from collections import Counter
 from typing import Any
 
 import pytest
 
+from propgen.constants import CUT_FACE_COLUMN_MERGE_DISTANCE
 from propgen.services.builders.cut_face_builder import CutFaceBuilder
 from propgen.services.builders.cut_face_relief import CutFaceRelief
 from propgen.services.geometry.vector_math import Vector3
@@ -67,11 +69,44 @@ def test_build_edges_are_ragged() -> None:
 def test_build_relief_stays_between_the_back_plane_and_depth() -> None:
     parameters = cut_face_parameters()
 
-    ys = [position[1] for position in positions(build())]
+    ys = [position[1] for position in positions(build()) if position[1] != parameters.skirt_depth]
 
     assert max(ys) <= EDGE_TOLERANCE
     assert min(ys) >= -parameters.depth - EDGE_TOLERANCE
     assert min(ys) < max(ys)
+
+
+def test_build_closes_every_edge_of_the_front_with_walls_back_to_the_skirt_depth() -> None:
+    shapes = build()
+    points = positions(shapes)
+    primitive = shapes.parts[0].primitive
+    assert isinstance(primitive, MeshSpec)
+    uses: Counter[frozenset[int]] = Counter(
+        frozenset((face[index - 1], face[index])) for face in primitive.faces for index in range(len(face))
+    )
+
+    open_edges = [edge for edge, count in uses.items() if count == 1]
+
+    assert open_edges
+    assert all(points[index][1] == cut_face_parameters().skirt_depth for edge in open_edges for index in edge)
+    assert max(uses.values()) == 2
+
+
+@pytest.mark.parametrize(("level", "sign"), [(0.0, -1.0), (9.0, 1.0)])
+def test_build_caps_face_down_at_the_bottom_and_up_at_the_top(level: float, sign: float) -> None:
+    shapes = build()
+    points = positions(shapes)
+    primitive = shapes.parts[0].primitive
+    assert isinstance(primitive, MeshSpec)
+
+    caps = [face for face in primitive.faces if all(points[index][2] == level for index in face)]
+
+    assert caps
+    for face in caps:
+        first, second, last = (points[index] for index in (face[0], face[1], face[-1]))
+        u = tuple(b - a for a, b in zip(first, second, strict=True))
+        v = tuple(b - a for a, b in zip(first, last, strict=True))
+        assert sign * (u[0] * v[1] - u[1] * v[0]) > 0.0
 
 
 def test_build_puts_a_column_at_every_drill_vertex_in_every_row() -> None:
@@ -85,7 +120,7 @@ def test_build_puts_a_column_at_every_drill_vertex_in_every_row() -> None:
 
     assert inside
     for xs in rows.values():
-        assert all(round(x, 6) in xs for x in inside)
+        assert all(min(abs(x - column) for column in xs) < CUT_FACE_COLUMN_MERGE_DISTANCE for x in inside)
 
 
 def test_build_faces_look_toward_negative_y() -> None:
