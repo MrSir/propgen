@@ -16,3 +16,6 @@ class CutFaceParameters:
     corner_degrees: float
     collision_width: float
     skirt_depth: float
+    toe_height: float = 0.0
+    toe_ground: float = 0.0
+    toe_lean_degrees: float = 0.0

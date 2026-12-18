@@ -7,10 +7,11 @@ from propgen.constants import (
     CUT_FACE_PIECE_KEY,
     CUT_FACE_PIECES,
     CUT_FACE_SEED_LIMITS,
+    CUT_FACE_TOE_LEAN_LIMITS,
     SIZE_LIMITS,
 )
 from propgen.services.builders.cut_face_parameters import CutFaceParameters
-from propgen.services.params.field_reader import FieldReader, PropParameterError
+from propgen.services.params.field_reader import FieldReader, Limits, PropParameterError
 
 
 class CutFaceParameterReader:
@@ -30,9 +31,16 @@ class CutFaceParameterReader:
             corner_degrees=fields.number("corner_degrees", CUT_FACE_CORNER_LIMITS),
             collision_width=fields.number("collision_width", SIZE_LIMITS),
             skirt_depth=fields.number("skirt_depth", SIZE_LIMITS),
+            toe_height=self._optional(fields, "toe_height", SIZE_LIMITS),
+            toe_ground=self._optional(fields, "toe_ground", SIZE_LIMITS),
+            toe_lean_degrees=self._optional(fields, "toe_lean_degrees", CUT_FACE_TOE_LEAN_LIMITS),
         )
         self._check_bedding(fields, parameters)
         return parameters
+
+    @staticmethod
+    def _optional(fields: FieldReader, key: str, limits: Limits) -> float:
+        return fields.number(key, limits) if fields.has(key) else 0.0
 
     @staticmethod
     def _piece(fields: FieldReader) -> str:

@@ -68,6 +68,9 @@ A quarry rock face, one bench high, to tile side by side. One mesh per file, slo
 | `corner_degrees` | number | 10 to 120; the bend of a corner piece, ignored for `straight`. |
 | `collision_width` | number | Length of one collision box. |
 | `skirt_depth` | number | How far the side walls and top cap reach behind the back plane. |
+| `toe_height` | number | Optional. Adds a second row of collision boxes, a wall this long rising from the ground, to stop vehicles on a face that is laid back. |
+| `toe_ground` | number | Optional. Height of the ground above the piece's base. |
+| `toe_lean_degrees` | number | Optional, 0 to 60. How far the toe wall leans toward the front, so it stands upright on a piece laid back by the same angle. |
 
 ## `boom_gate`
 
