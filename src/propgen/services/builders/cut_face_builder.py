@@ -12,7 +12,6 @@ from propgen.constants import (
     CUT_FACE_OUT_CORNER,
     CUT_FACE_SLOT,
     CUT_FACE_STRAIGHT,
-    CUT_FACE_TOE_THICKNESS,
 )
 from propgen.services.builders.cut_face_parameters import CutFaceParameters
 from propgen.services.builders.cut_face_relief import CutFaceRelief
@@ -167,43 +166,18 @@ class CutFaceBuilder:
             for start, end in zip(cuts, cuts[1:], strict=False)
             if end - start > CUT_FACE_COLLISION_MIN_THICKNESS
         )
-        boxes = tuple(self._box(start, end) for start, end in segments)
-        if not parameters.toe_height:
-            return boxes
-        return (*boxes, *(self._toe_box(start, end) for start, end in segments))
+        return tuple(self._box(start, end) for start, end in segments)
 
     def _segment_cuts(self, reach: float) -> tuple[float, ...]:
         count = int(reach / self._parameters.collision_width)
         steps = tuple(index * self._parameters.collision_width for index in range(1, count + 1))
         return tuple(value for step in steps for value in (step, -step) if abs(value) < reach)
 
-    def _toe_box(self, start: float, end: float) -> CollisionParameters:
-        parameters = self._parameters
-        centre = (start + end) / 2.0
-        angle = self._arm_angle(centre)
-        lean = math.radians(parameters.toe_lean_degrees)
-        buried = parameters.toe_ground / math.cos(lean)
-        middle = (parameters.toe_height - buried) / 2.0
-        inset = CUT_FACE_TOE_THICKNESS / 2.0
-        front = -self._thickness(start, end) - middle * math.sin(lean) + inset * math.cos(lean)
-        level = parameters.toe_ground + middle * math.cos(lean) + inset * math.sin(lean)
-        plan_x, plan_y, _ = self._plan(centre)
-        return CollisionParameters(
-            primitive=BoxSpec(size=(end - start, CUT_FACE_TOE_THICKNESS, parameters.toe_height + buried)),
-            placement=Placement(
-                origin=(plan_x - front * math.sin(angle), plan_y + front * math.cos(angle), level),
-                rotation_degrees=(parameters.toe_lean_degrees, 0.0, math.degrees(angle)),
-            ),
-        )
-
-    def _thickness(self, start: float, end: float) -> float:
-        return max(self._mean_relief(start, end), CUT_FACE_COLLISION_MIN_THICKNESS)
-
     def _box(self, start: float, end: float) -> CollisionParameters:
         parameters = self._parameters
         centre = (start + end) / 2.0
         angle = self._arm_angle(centre)
-        thickness = self._thickness(start, end)
+        thickness = max(self._mean_relief(start, end), CUT_FACE_COLLISION_MIN_THICKNESS)
         plan_x, plan_y, _ = self._plan(centre)
         offset = (thickness / 2.0 * math.sin(angle), -thickness / 2.0 * math.cos(angle))
         return CollisionParameters(

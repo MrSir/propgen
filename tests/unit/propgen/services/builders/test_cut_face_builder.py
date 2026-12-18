@@ -1,3 +1,4 @@
+import math
 from collections import Counter
 from typing import Any
 
@@ -7,8 +8,8 @@ from propgen.constants import CUT_FACE_COLUMN_MERGE_DISTANCE
 from propgen.services.builders.cut_face_builder import CutFaceBuilder
 from propgen.services.builders.cut_face_relief import CutFaceRelief
 from propgen.services.geometry.vector_math import Vector3
-from propgen.services.params.prop_parameters import BoxSpec, MeshSpec, PropShapes
-from tests.constants import CUT_FACE_CORNER_HALF_ANGLE, CUT_FACE_STRAIGHT_COLLISION_COUNT
+from propgen.services.params.prop_parameters import BoxSpec, CollisionParameters, MeshSpec, PropShapes
+from tests.constants import CUT_FACE_CORNER_HALF_ANGLE, CUT_FACE_STRAIGHT_COLLISION_COUNT, CUT_FACE_TOE_FIELDS
 from tests.helpers import cut_face_parameters
 
 EDGE_TOLERANCE = 1e-6
@@ -197,3 +198,61 @@ def test_corner_bends_toward_or_away_from_the_viewer(piece: str, sign: float) ->
 
 def test_straight_ignores_the_corner_angle() -> None:
     assert build(corner_degrees=90.0) == build(corner_degrees=30.0)
+
+
+def toe_pairs(piece: str, **overrides: Any) -> list[tuple[CollisionParameters, CollisionParameters]]:
+    boxes = build(piece=piece, **{**CUT_FACE_TOE_FIELDS, **overrides}).collision
+    half = len(boxes) // 2
+    return list(zip(boxes[:half], boxes[half:], strict=True))
+
+
+def front_point(box: CollisionParameters, up: float) -> Vector3:
+    assert isinstance(box.primitive, BoxSpec)
+    return box.placement.apply((0.0, -box.primitive.size[1] / 2.0, up))
+
+
+def test_toe_adds_one_box_per_wall_box_and_leaves_the_rest_alone() -> None:
+    plain = build()
+    with_toe = build(**CUT_FACE_TOE_FIELDS)
+
+    assert 2 * len(plain.collision) == len(with_toe.collision)
+    assert plain.collision == with_toe.collision[: len(plain.collision)]
+    assert plain.parts == with_toe.parts
+
+
+@pytest.mark.parametrize("overrides", [{"toe_ground": 1.0}, {"toe_lean_degrees": 35.0}])
+def test_no_toe_box_without_a_toe_height(overrides: dict[str, float]) -> None:
+    assert build().collision == build(**overrides).collision
+
+
+@pytest.mark.parametrize("piece", ["straight", "in_corner", "out_corner"])
+@pytest.mark.parametrize("lean", [0.0, 35.0])
+def test_toe_front_starts_on_the_ground_at_the_front_of_the_wall_box(piece: str, lean: float) -> None:
+    ground = CUT_FACE_TOE_FIELDS["toe_ground"]
+
+    for wall, toe in toe_pairs(piece, toe_lean_degrees=lean):
+        assert isinstance(wall.primitive, BoxSpec)
+        assert isinstance(toe.primitive, BoxSpec)
+        buried = ground / math.cos(math.radians(lean))
+
+        assert wall.primitive.size[0] == pytest.approx(toe.primitive.size[0])
+        assert front_point(toe, -toe.primitive.size[2] / 2.0 + buried) == pytest.approx(
+            front_point(wall, ground - wall.primitive.size[2] / 2.0)
+        )
+
+
+@pytest.mark.parametrize("piece", ["straight", "in_corner", "out_corner"])
+def test_toe_rises_the_toe_height_from_the_ground_leaning_to_the_front(piece: str) -> None:
+    height, ground, lean = (CUT_FACE_TOE_FIELDS[key] for key in ("toe_height", "toe_ground", "toe_lean_degrees"))
+
+    for wall, toe in toe_pairs(piece):
+        assert isinstance(toe.primitive, BoxSpec)
+        top = front_point(toe, toe.primitive.size[2] / 2.0)
+        start = front_point(wall, ground - wall.placement.origin[2])
+        outward = wall.placement.apply((0.0, -1.0, -wall.placement.origin[2]))
+        normal = (outward[0] - wall.placement.origin[0], outward[1] - wall.placement.origin[1])
+        reach = height * math.sin(math.radians(lean))
+
+        assert front_point(toe, -toe.primitive.size[2] / 2.0)[2] == pytest.approx(0.0, abs=EDGE_TOLERANCE)
+        assert top[2] == pytest.approx(ground + height * math.cos(math.radians(lean)))
+        assert (top[0] - start[0], top[1] - start[1]) == pytest.approx((reach * normal[0], reach * normal[1]))

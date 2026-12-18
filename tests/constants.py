@@ -105,6 +105,7 @@ CUT_FACE_EXAMPLE_FILE_NAME = "example_cut_face.json"
 CUT_FACE_EXAMPLE_NAME = "CutFace"
 CUT_FACE_STRAIGHT_COLLISION_COUNT = 4
 CUT_FACE_CORNER_HALF_ANGLE = 45.0
+CUT_FACE_TOE_FIELDS = {"toe_height": 0.8, "toe_ground": 1.0, "toe_lean_degrees": 35.0}
 CUT_FACE_MESH_POSITIONS = ((0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (1.0, 0.0, 1.0), (0.0, 0.0, 1.0))
 CUT_FACE_MESH_FACES = ((0, 1, 2, 3),)
 
