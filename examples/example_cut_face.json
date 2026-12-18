@@ -19,7 +19,8 @@
     "drill_spacing": 3.5,
     "fracture": 0.8,
     "corner_degrees": 90.0,
-    "collision_width": 3.5
+    "collision_width": 3.5,
+    "skirt_depth": 1.5
   },
   "game": {
     "material_instances": {

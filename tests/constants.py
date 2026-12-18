@@ -99,6 +99,7 @@ CUT_FACE_FIELDS = {
     "fracture": 0.8,
     "corner_degrees": 90.0,
     "collision_width": 3.5,
+    "skirt_depth": 1.5,
 }
 CUT_FACE_EXAMPLE_FILE_NAME = "example_cut_face.json"
 CUT_FACE_EXAMPLE_NAME = "CutFace"

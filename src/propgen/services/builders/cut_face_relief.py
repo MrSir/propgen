@@ -11,6 +11,7 @@ from propgen.constants import (
     CUT_FACE_DRILL_PROFILE_STEPS,
     CUT_FACE_DRILL_STREAM,
     CUT_FACE_DRILL_WIDTH_RATIO,
+    CUT_FACE_MAX_RECESS,
     CUT_FACE_NOISE_CELL,
     CUT_FACE_NOISE_RATIO,
     CUT_FACE_NOISE_STREAM,
@@ -25,16 +26,26 @@ class CutFaceRelief:
         self._columns = math.ceil(parameters.width / CUT_FACE_NOISE_CELL) + 2
         self._rows = math.ceil(parameters.height / CUT_FACE_NOISE_CELL) + 2
         self._noise = self._lattice(CUT_FACE_NOISE_STREAM, self._columns * self._rows)
-        self._beds = self._lattice(CUT_FACE_BED_STREAM, bed_count)
+        self._ledges = self._ledge_depths(bed_count)
+        self._recess_scale = min(1.0, CUT_FACE_MAX_RECESS / max(self._recess(bed_count - 1, 1.0), CUT_FACE_MAX_RECESS))
         self._drill_lines = self._drill_positions()
 
     def at(self, along: float, z: float, bed: int, bed_fraction: float) -> float:
         parameters = self._parameters
-        base = CUT_FACE_BASE_RELIEF_RATIO + parameters.fracture * (
-            CUT_FACE_BED_STEP_RATIO * self._beds[bed] + CUT_FACE_NOISE_RATIO * self._noise_at(along, z)
-        )
-        relief = parameters.depth * base - parameters.lean * bed_fraction * self._bed_height - self._drill(along)
+        base = CUT_FACE_BASE_RELIEF_RATIO + parameters.fracture * CUT_FACE_NOISE_RATIO * self._noise_at(along, z)
+        recess = self._recess(bed, bed_fraction) - self._recess(len(self._ledges) - 1, 1.0) / 2.0
+        relief = parameters.depth * base - recess * self._recess_scale - self._drill(along)
         return min(max(relief, 0.0), parameters.depth)
+
+    def _ledge_depths(self, bed_count: int) -> tuple[float, ...]:
+        parameters = self._parameters
+        generator = random.Random(f"{parameters.seed}:{CUT_FACE_BED_STREAM}")
+        deepest = parameters.fracture * parameters.depth * CUT_FACE_BED_STEP_RATIO
+        return (0.0, *(deepest * generator.random() for _ in range(bed_count - 1)))
+
+    def _recess(self, bed: int, bed_fraction: float) -> float:
+        lean = max(self._parameters.lean, 0.0) * (bed + bed_fraction) * self._bed_height
+        return lean + sum(self._ledges[: bed + 1])
 
     def _lattice(self, stream: str, count: int) -> tuple[float, ...]:
         generator = random.Random(f"{self._parameters.seed}:{stream}")

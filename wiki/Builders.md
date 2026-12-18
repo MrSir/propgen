@@ -51,7 +51,7 @@ Collision is one box per board and one cylinder per post.
 
 ## `cut_face`
 
-A quarry rock face, one bench high, to tile side by side. One mesh per file, slot `Rock`, origin at the wall's base centre, front facing -Y. The surface is a displaced grid with horizontal bedding ledges, vertical drill half-pipes, leaning faces and smooth fracture noise, all seeded: the same seed gives the same mesh. It is open (no back or sides) and meant to sit against the wall it hides. Left and right edges are ragged and reach `edge_margin` past `width / 2` so neighbours overlap. Collision is a row of boxes about `collision_width` long, as deep as the face's mean relief.
+A quarry rock face, one bench high, to tile side by side. One mesh per file, slot `Rock`, origin at the wall's base centre, front facing -Y. The surface is a displaced grid with horizontal bedding ledges, vertical drill half-pipes, leaning faces and smooth fracture noise, all seeded: the same seed gives the same mesh. Bed ledges only step back going up, so none overhangs. Side walls and a top cap run `skirt_depth` behind the back plane into the wall it hides; there is no back or bottom. Left and right edges are ragged and reach `edge_margin` past `width / 2` so neighbours overlap. Collision is a row of boxes about `collision_width` long, as deep as the face's mean relief.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -67,6 +67,7 @@ A quarry rock face, one bench high, to tile side by side. One mesh per file, slo
 | `fracture` | number | 0 to 2; strength of bed steps and noise. |
 | `corner_degrees` | number | 10 to 120; the bend of a corner piece, ignored for `straight`. |
 | `collision_width` | number | Length of one collision box. |
+| `skirt_depth` | number | How far the side walls and top cap reach behind the back plane. |
 
 ## `boom_gate`
 

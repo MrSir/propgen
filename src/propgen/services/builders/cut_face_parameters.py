@@ -15,3 +15,4 @@ class CutFaceParameters:
     fracture: float
     corner_degrees: float
     collision_width: float
+    skirt_depth: float
