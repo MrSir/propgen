@@ -1,7 +1,7 @@
 import pytest
 
 from propgen.services.geometry.convex_polytope import ConvexHullBuilder, ConvexPolytope, PlaneClipper, centroid
-from tests.constants import OCTAHEDRON_CORNERS, OCTAHEDRON_FACES, OCTAHEDRON_HULL_POINTS
+from tests.constants import CUBE_HULL_POINTS, OCTAHEDRON_CORNERS, OCTAHEDRON_FACES, OCTAHEDRON_HULL_POINTS
 from tests.helpers import closed_edge_counts, mesh_extent
 
 
@@ -23,6 +23,12 @@ def test_the_hull_faces_point_outwards() -> None:
     for face in result.faces:
         normal = result.normal(face)
         assert sum(normal[axis] * result.vertices[face[0]][axis] for axis in range(3)) > 0.0
+
+
+def test_the_hull_of_points_sharing_a_facet_is_closed() -> None:
+    result = ConvexHullBuilder().build(CUBE_HULL_POINTS)
+
+    assert {1} == closed_edge_counts(result.faces)
 
 
 def test_support_is_the_furthest_reach_in_a_direction() -> None:

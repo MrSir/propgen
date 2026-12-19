@@ -1,3 +1,5 @@
+from itertools import product
+
 EXAMPLES_FOLDER = "examples"
 EXAMPLE_CRATE_FILE_NAME = "example_crate.json"
 EXAMPLE_CRATE_NAME = "ExampleCrate"
@@ -179,3 +181,4 @@ OCTAHEDRON_HULL_POINTS = (
 )
 OCTAHEDRON_CORNERS = 6
 OCTAHEDRON_FACES = 8
+CUBE_HULL_POINTS = tuple(product((0.0, 1.0), repeat=3))
