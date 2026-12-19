@@ -11,6 +11,15 @@ class DegenerateVectorError(ValueError):
     pass
 
 
+class NonFiniteValueError(ValueError):
+    pass
+
+
+def require_finite(name: str, *values: float) -> None:
+    if not all(math.isfinite(value) for value in values):
+        raise NonFiniteValueError(f"{name} must be finite, got {values}")
+
+
 def add(a: Vector3, b: Vector3) -> Vector3:
     return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
 

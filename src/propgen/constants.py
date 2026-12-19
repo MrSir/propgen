@@ -9,6 +9,7 @@ Y_AXIS = (0.0, 1.0, 0.0)
 Z_AXIS = (0.0, 0.0, 1.0)
 ZERO_VECTOR = (0.0, 0.0, 0.0)
 PARALLEL_LIMIT = 0.99
+MIN_SOLID_FACETS = 4
 BOX_CORNER_COUNT = 8
 BOX_FACES = ((0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5))
 

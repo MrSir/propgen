@@ -2,7 +2,7 @@ import math
 from dataclasses import dataclass
 from itertools import combinations
 
-from propgen.constants import GEOMETRY_EPSILON
+from propgen.constants import GEOMETRY_EPSILON, MIN_SOLID_FACETS
 from propgen.services.geometry.vector_math import (
     Vector3,
     add,
@@ -11,10 +11,15 @@ from propgen.services.geometry.vector_math import (
     length,
     normalize,
     polygon_normal,
+    require_finite,
     scale,
     subtract,
 )
 from propgen.services.mesh.shape import Face
+
+
+class DegenerateHullError(ValueError):
+    pass
 
 
 def centroid(points: tuple[Vector3, ...]) -> Vector3:
@@ -45,13 +50,24 @@ class ConvexPolytope:
 
 class ConvexHullBuilder:
     def build(self, points: tuple[Vector3, ...]) -> ConvexPolytope:
-        corners = tuple(dict.fromkeys(points))
+        require_finite("hull points", *(value for point in points for value in point))
+        corners = self._welded(points)
         facets = dict(
             found
             for triple in combinations(range(len(corners)), 3)
             if (found := self._supporting_plane(corners, triple))
         )
+        if len(facets) < MIN_SOLID_FACETS:
+            raise DegenerateHullError(f"{len(corners)} distinct points enclose no volume")
         return compacted(corners, tuple(self._outline(corners, members, normal) for members, normal in facets.items()))
+
+    @staticmethod
+    def _welded(points: tuple[Vector3, ...]) -> tuple[Vector3, ...]:
+        kept: list[Vector3] = []
+        for point in points:
+            if all(length(subtract(point, other)) > GEOMETRY_EPSILON for other in kept):
+                kept.append(point)
+        return tuple(kept)
 
     @staticmethod
     def _supporting_plane(
@@ -72,10 +88,11 @@ class ConvexHullBuilder:
 
     def _outline(self, points: tuple[Vector3, ...], members: frozenset[int], normal: Vector3) -> Face:
         outline = [min(members, key=lambda index: points[index])]
-        while (following := self._next_corner(points, members, normal, outline[-1])) != outline[0]:
+        while (following := self._next_corner(points, members, normal, outline[-1])) not in outline:
             outline.append(following)
-        first = outline.index(min(outline))
-        return tuple(outline[first:] + outline[:first])
+        cycle = outline[outline.index(following) :]
+        first = cycle.index(min(cycle))
+        return tuple(cycle[first:] + cycle[:first])
 
     @staticmethod
     def _next_corner(points: tuple[Vector3, ...], members: frozenset[int], normal: Vector3, current: int) -> int:
@@ -92,6 +109,7 @@ class ConvexHullBuilder:
 
 class PlaneClipper:
     def clip(self, polytope: ConvexPolytope, normal: Vector3, offset: float) -> ConvexPolytope:
+        require_finite("clip plane", *normal, offset)
         distances = [self._snapped(dot(normal, vertex) - offset) for vertex in polytope.vertices]
         if max(distances) <= 0.0:
             return polytope
