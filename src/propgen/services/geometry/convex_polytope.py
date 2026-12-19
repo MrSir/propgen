@@ -11,6 +11,7 @@ from propgen.services.geometry.vector_math import (
     length,
     normalize,
     polygon_normal,
+    require_direction,
     require_finite,
     scale,
     subtract,
@@ -52,10 +53,12 @@ class ConvexHullBuilder:
     def build(self, points: tuple[Vector3, ...]) -> ConvexPolytope:
         require_finite("hull points", *(value for point in points for value in point))
         corners = self._welded(points)
-        facets = dict(
-            found
-            for triple in combinations(range(len(corners)), 3)
-            if (found := self._supporting_plane(corners, triple))
+        facets = self._maximal(
+            dict(
+                found
+                for triple in combinations(range(len(corners)), 3)
+                if (found := self._supporting_plane(corners, triple))
+            )
         )
         if len(facets) < MIN_SOLID_FACETS:
             raise DegenerateHullError(f"{len(corners)} distinct points enclose no volume")
@@ -68,6 +71,10 @@ class ConvexHullBuilder:
             if all(length(subtract(point, other)) > GEOMETRY_EPSILON for other in kept):
                 kept.append(point)
         return tuple(kept)
+
+    @staticmethod
+    def _maximal(facets: dict[frozenset[int], Vector3]) -> dict[frozenset[int], Vector3]:
+        return {members: normal for members, normal in facets.items() if not any(members < other for other in facets)}
 
     @staticmethod
     def _supporting_plane(
@@ -110,6 +117,7 @@ class ConvexHullBuilder:
 class PlaneClipper:
     def clip(self, polytope: ConvexPolytope, normal: Vector3, offset: float) -> ConvexPolytope:
         require_finite("clip plane", *normal, offset)
+        require_direction(normal)
         distances = [self._snapped(dot(normal, vertex) - offset) for vertex in polytope.vertices]
         if max(distances) <= 0.0:
             return polytope

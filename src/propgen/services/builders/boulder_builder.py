@@ -2,6 +2,7 @@ import math
 import random
 
 from propgen.constants import (
+    BOULDER_BUILD_SIZE,
     BOULDER_CUT_DEPTH_RANGE,
     BOULDER_CUT_STREAM,
     BOULDER_HULL_STREAM,
@@ -46,7 +47,7 @@ class BoulderBuilder:
 
     def _points(self) -> tuple[Vector3, ...]:
         generator = self._stream(BOULDER_HULL_STREAM)
-        half = self._parameters.size / 2.0
+        half = BOULDER_BUILD_SIZE / 2.0
         radii = (half, half, half * (1.0 - self._parameters.flatness))
         return tuple(self._point(generator, radii) for _ in range(self._parameters.points))
 
@@ -82,7 +83,7 @@ class BoulderBuilder:
             first = solid.normal(faces[0])
             normal = normalize(add(first, solid.normal(faces[-1])))
             depth = self._bevel_depth(dot(first, normal))
-            if depth > self._parameters.size * BOULDER_MIN_BEVEL_DEPTH_RATIO:
+            if depth > BOULDER_BUILD_SIZE * BOULDER_MIN_BEVEL_DEPTH_RATIO:
                 middle = scale(add(solid.vertices[start], solid.vertices[end]), 0.5)
                 planes.append((normal, dot(normal, middle) - depth))
         for normal, offset in planes:
@@ -90,7 +91,7 @@ class BoulderBuilder:
         return solid
 
     def _bevel_depth(self, cosine: float) -> float:
-        return self._parameters.bevel * self._parameters.size * math.sqrt(max(1.0 - cosine * cosine, 0.0))
+        return self._parameters.bevel * BOULDER_BUILD_SIZE * math.sqrt(max(1.0 - cosine * cosine, 0.0))
 
     def _surface(self, solid: ConvexPolytope) -> tuple[tuple[Vector3, ...], tuple[Face, ...]]:
         vertices = list(solid.vertices)
@@ -123,7 +124,7 @@ class BoulderBuilder:
     def _displaced(self, vertices: tuple[Vector3, ...]) -> tuple[Vector3, ...]:
         generator = self._stream(BOULDER_NOISE_STREAM)
         middle = centroid(vertices)
-        reach = self._parameters.noise * self._parameters.size
+        reach = self._parameters.noise * BOULDER_BUILD_SIZE
         return tuple(
             add(vertex, scale(normalize(subtract(vertex, middle)), generator.uniform(-reach, reach)))
             for vertex in vertices
