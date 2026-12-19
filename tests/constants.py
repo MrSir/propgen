@@ -151,6 +151,7 @@ BOULDER_LOD_RATIOS = [1.0, 0.5, 0.25]
 BOULDER_SEEDS = (1, 101, 202, 303, 9999)
 BOULDER_SIZES = (0.3, 1.0, 2.5)
 BOULDER_SIZE_TOLERANCE = 1e-9
+BOULDER_TINY_SEEDS = tuple(range(10))
 BOULDER_CONVEX_TOLERANCE = 1e-6
 BOULDER_GROUND_TOLERANCE = 1e-9
 BOULDER_BAD_FIELDS = (
@@ -196,6 +197,13 @@ FLAT_HULL_POINTS = (
     ((0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (1.0, 1.0, 0.0), (0.0, 1.0, 0.0)),
 )
 NEAR_DUPLICATE_POINT = (1e-12, 0.0, 0.0)
+NEARLY_COPLANAR_HULL_POINTS = (
+    (0.0, 1.0, 1.0),
+    (0.99999999, 0.0, 1.0),
+    (1.0, 1.0, 0.99999999),
+    (0.5, 0.5, 1.0),
+    (0.5, 0.0, 0.0),
+)
 HULL_TIMEOUT_SECONDS = 10
 HULL_COUNT_SCRIPT = """
 from propgen.services.geometry.convex_polytope import ConvexHullBuilder

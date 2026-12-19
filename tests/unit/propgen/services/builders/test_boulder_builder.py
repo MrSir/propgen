@@ -1,6 +1,6 @@
 import pytest
 
-from propgen.constants import BOULDER_SLOT
+from propgen.constants import BOULDER_SLOT, SIZE_LIMITS
 from propgen.services.builders.boulder_builder import BoulderBuilder
 from propgen.services.geometry.vector_math import dot, polygon_normal, subtract
 from propgen.services.params.prop_parameters import MeshSpec, PropShapes
@@ -10,6 +10,7 @@ from tests.constants import (
     BOULDER_SEEDS,
     BOULDER_SIZE_TOLERANCE,
     BOULDER_SIZES,
+    BOULDER_TINY_SEEDS,
 )
 from tests.helpers import boulder_parameters, closed_edge_counts, mesh_extent
 
@@ -45,6 +46,13 @@ def test_the_boulder_is_closed_and_wound_one_way(seed: int, size: float) -> None
 
     assert {1} == closed_edge_counts(mesh(shapes).faces)
     assert {1} == closed_edge_counts(hull(shapes).faces)
+
+
+@pytest.mark.parametrize("seed", BOULDER_TINY_SEEDS)
+def test_the_smallest_size_the_reader_accepts_builds_a_closed_boulder(seed: int) -> None:
+    shapes = build(seed=seed, size=SIZE_LIMITS[0])
+
+    assert {1} == closed_edge_counts(mesh(shapes).faces)
 
 
 @pytest.mark.parametrize("size", BOULDER_SIZES)

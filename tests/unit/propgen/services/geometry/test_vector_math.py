@@ -4,6 +4,7 @@ import pytest
 
 from propgen.services.geometry.vector_math import (
     DegenerateVectorError,
+    NonFiniteValueError,
     Vector2,
     Vector3,
     add,
@@ -13,10 +14,12 @@ from propgen.services.geometry.vector_math import (
     length,
     normalize,
     polygon_normal,
+    require_finite,
     scale,
     signed_area,
     subtract,
 )
+from tests.constants import NON_FINITE_VALUES
 
 
 def test_add() -> None:
@@ -83,3 +86,9 @@ def test_signed_area(points: tuple[Vector2, ...], expected: float) -> None:
 
 def test_as_vector3() -> None:
     assert (1.0, 2.0, 3.0) == as_vector3((1.0, 2.0, 3.0))
+
+
+@pytest.mark.parametrize("value", NON_FINITE_VALUES)
+def test_require_finite_names_the_values_it_rejects(value: float) -> None:
+    with pytest.raises(NonFiniteValueError, match="offsets must be finite"):
+        require_finite("offsets", 0.0, value)
