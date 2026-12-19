@@ -181,4 +181,26 @@ OCTAHEDRON_HULL_POINTS = (
 )
 OCTAHEDRON_CORNERS = 6
 OCTAHEDRON_FACES = 8
-CUBE_HULL_POINTS = tuple(product((0.0, 1.0), repeat=3))
+CUBE_HULL_POINTS: tuple[tuple[float, float, float], ...] = tuple((x, y, z) for x, y, z in product((0.0, 1.0), repeat=3))
+CUBE_CORNERS = 8
+CUBE_FACETS = 6
+CUBE_SPARE_POINTS = (
+    ((0.5, 0.5, 1.0),),
+    ((0.5, 0.0, 0.0),),
+    ((0.0, 0.0, 0.0), (1.0, 1.0, 1.0)),
+    ((1e-12, 0.0, 0.0),),
+)
+FLAT_HULL_POINTS = (
+    (),
+    tuple((float(step), 0.0, 0.0) for step in range(5)),
+    ((0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (1.0, 1.0, 0.0), (0.0, 1.0, 0.0)),
+)
+NEAR_DUPLICATE_POINT = (1e-12, 0.0, 0.0)
+HULL_TIMEOUT_SECONDS = 10
+HULL_COUNT_SCRIPT = """
+from propgen.services.geometry.convex_polytope import ConvexHullBuilder
+
+result = ConvexHullBuilder().build({points!r})
+print(len(result.vertices), len(result.faces))
+"""
+NON_FINITE_VALUES = (float("nan"), float("inf"), float("-inf"))

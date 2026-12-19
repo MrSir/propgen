@@ -3,12 +3,13 @@ from typing import Any
 import pytest
 
 from propgen.services.builders.boulder_parameter_reader import BoulderParameterReader
+from propgen.services.builders.boulder_parameters import BoulderParameters
 from propgen.services.params.field_reader import FieldReader, PropParameterError
 from tests.constants import BOULDER_BAD_FIELDS
 from tests.helpers import boulder_fields, boulder_parameters
 
 
-def read(**overrides: Any):
+def read(**overrides: Any) -> BoulderParameters:
     return BoulderParameterReader().read(FieldReader(boulder_fields(**overrides), "builder"))
 
 

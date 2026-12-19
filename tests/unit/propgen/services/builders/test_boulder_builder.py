@@ -63,7 +63,7 @@ def test_the_longest_side_is_the_size_and_the_base_is_on_the_ground(seed: int, s
 def test_the_collision_hull_is_convex_and_faces_outwards(seed: int) -> None:
     spec = hull(build(seed=seed))
 
-    outside = []
+    outside: list[float] = []
     for face in spec.faces:
         corners = tuple(spec.positions[index] for index in face)
         normal = polygon_normal(corners)

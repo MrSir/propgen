@@ -1,7 +1,25 @@
+import os
+import subprocess
+import sys
+
 import pytest
 
 from propgen.services.geometry.convex_polytope import ConvexHullBuilder, ConvexPolytope, PlaneClipper, centroid
-from tests.constants import CUBE_HULL_POINTS, OCTAHEDRON_CORNERS, OCTAHEDRON_FACES, OCTAHEDRON_HULL_POINTS
+from propgen.services.geometry.vector_math import Vector3
+from tests.constants import (
+    CUBE_CORNERS,
+    CUBE_FACETS,
+    CUBE_HULL_POINTS,
+    CUBE_SPARE_POINTS,
+    FLAT_HULL_POINTS,
+    HULL_COUNT_SCRIPT,
+    HULL_TIMEOUT_SECONDS,
+    NEAR_DUPLICATE_POINT,
+    NON_FINITE_VALUES,
+    OCTAHEDRON_CORNERS,
+    OCTAHEDRON_FACES,
+    OCTAHEDRON_HULL_POINTS,
+)
 from tests.helpers import closed_edge_counts, mesh_extent
 
 
@@ -29,6 +47,46 @@ def test_the_hull_of_points_sharing_a_facet_is_closed() -> None:
     result = ConvexHullBuilder().build(CUBE_HULL_POINTS)
 
     assert {1} == closed_edge_counts(result.faces)
+
+
+@pytest.mark.parametrize("spare", CUBE_SPARE_POINTS)
+def test_the_hull_keeps_only_the_corners_of_a_facet(spare: tuple[Vector3, ...]) -> None:
+    result = ConvexHullBuilder().build(CUBE_HULL_POINTS + spare)
+
+    assert CUBE_CORNERS == len(result.vertices)
+    assert [4] * CUBE_FACETS == [len(face) for face in result.faces]
+    assert {1} == closed_edge_counts(result.faces)
+    assert pytest.approx((1.0, 1.0, 1.0)) == mesh_extent(result.vertices)
+
+
+def test_the_hull_finishes_when_a_near_duplicate_comes_first() -> None:
+    finished = subprocess.run(
+        [sys.executable, "-c", HULL_COUNT_SCRIPT.format(points=(NEAR_DUPLICATE_POINT, *CUBE_HULL_POINTS))],
+        env={**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)},
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=HULL_TIMEOUT_SECONDS,
+    )
+
+    assert [str(CUBE_CORNERS), str(CUBE_FACETS)] == finished.stdout.split()
+
+
+@pytest.mark.parametrize("points", FLAT_HULL_POINTS, ids=["empty", "collinear", "coplanar"])
+def test_the_hull_rejects_points_without_volume(points: tuple[Vector3, ...]) -> None:
+    with pytest.raises(ValueError, match="volume"):
+        ConvexHullBuilder().build(points)
+
+
+@pytest.mark.parametrize("value", NON_FINITE_VALUES)
+def test_the_hull_rejects_a_point_that_is_not_finite(value: float) -> None:
+    with pytest.raises(ValueError, match="finite"):
+        ConvexHullBuilder().build(CUBE_HULL_POINTS + ((value, 0.5, 0.5),))
+
+
+def test_clipping_rejects_a_plane_that_is_not_a_number() -> None:
+    with pytest.raises(ValueError, match="finite"):
+        PlaneClipper().clip(octahedron(), (0.0, 0.0, 1.0), float("nan"))
 
 
 def test_support_is_the_furthest_reach_in_a_direction() -> None:
