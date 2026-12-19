@@ -92,6 +92,10 @@ def test_read_rejects_a_fit_uv_that_is_not_a_flag(reader: PropParameterReader) -
     rejects(reader, r"parts\[0\].fit_uv: must be true or false", parts=[{**BOX_PART, "fit_uv": 1}])
 
 
+def test_read_part_rejects_turn_uv_because_only_builders_set_it(reader: PropParameterReader) -> None:
+    rejects(reader, r"parts\[0\]: unknown fields \['turn_uv'\]", parts=[{**BOX_PART, "turn_uv": True}])
+
+
 def test_read_collision_rejects_fit_uv(reader: PropParameterReader) -> None:
     collision = [{"primitive": "box", "size": [1, 1, 1], "fit_uv": True}]
 
