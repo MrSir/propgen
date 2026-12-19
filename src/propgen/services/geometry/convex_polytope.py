@@ -1,0 +1,125 @@
+import math
+from dataclasses import dataclass
+from itertools import combinations
+
+from propgen.constants import GEOMETRY_EPSILON
+from propgen.services.geometry.vector_math import (
+    Vector3,
+    add,
+    cross,
+    dot,
+    length,
+    normalize,
+    polygon_normal,
+    scale,
+    subtract,
+)
+from propgen.services.mesh.shape import Face
+
+
+def centroid(points: tuple[Vector3, ...]) -> Vector3:
+    total = (0.0, 0.0, 0.0)
+    for point in points:
+        total = add(total, point)
+    return scale(total, 1.0 / len(points))
+
+
+@dataclass(frozen=True)
+class ConvexPolytope:
+    vertices: tuple[Vector3, ...]
+    faces: tuple[Face, ...]
+
+    def normal(self, face: Face) -> Vector3:
+        return polygon_normal(tuple(self.vertices[index] for index in face))
+
+    def support(self, direction: Vector3) -> float:
+        return max(dot(direction, vertex) for vertex in self.vertices)
+
+    def edge_faces(self) -> dict[tuple[int, int], list[Face]]:
+        edges: dict[tuple[int, int], list[Face]] = {}
+        for face in self.faces:
+            for start, end in zip(face, face[1:] + face[:1], strict=True):
+                edges.setdefault((min(start, end), max(start, end)), []).append(face)
+        return edges
+
+
+class ConvexHullBuilder:
+    def build(self, points: tuple[Vector3, ...]) -> ConvexPolytope:
+        faces = tuple(face for triple in combinations(range(len(points)), 3) if (face := self._facet(points, triple)))
+        return compacted(points, faces)
+
+    @staticmethod
+    def _facet(points: tuple[Vector3, ...], triple: tuple[int, int, int]) -> Face | None:
+        origin = points[triple[0]]
+        normal = cross(subtract(points[triple[1]], origin), subtract(points[triple[2]], origin))
+        if length(normal) < GEOMETRY_EPSILON:
+            return None
+        sides = [dot(normal, subtract(point, origin)) for index, point in enumerate(points) if index not in triple]
+        if max(sides) <= 0.0:
+            return triple
+        if min(sides) >= 0.0:
+            return (triple[0], triple[2], triple[1])
+        return None
+
+
+class PlaneClipper:
+    def clip(self, polytope: ConvexPolytope, normal: Vector3, offset: float) -> ConvexPolytope:
+        distances = [self._snapped(dot(normal, vertex) - offset) for vertex in polytope.vertices]
+        if max(distances) <= 0.0:
+            return polytope
+        vertices = list(polytope.vertices)
+        cuts: dict[tuple[int, int], int] = {}
+        rim = {index for index, distance in enumerate(distances) if distance == 0.0}
+        faces = [
+            self._clipped_face(face, distances, vertices, cuts)
+            for face in polytope.faces
+            if any(distances[index] != 0.0 for index in face)
+        ]
+        rim.update(cuts.values())
+        faces.append(self._cap(vertices, rim, normal))
+        return compacted(tuple(vertices), tuple(face for face in faces if len(face) >= 3))
+
+    @staticmethod
+    def _snapped(distance: float) -> float:
+        return 0.0 if abs(distance) <= GEOMETRY_EPSILON else distance
+
+    @staticmethod
+    def _clipped_face(
+        face: Face, distances: list[float], vertices: list[Vector3], cuts: dict[tuple[int, int], int]
+    ) -> Face:
+        kept: list[int] = []
+        for start, end in zip(face, face[1:] + face[:1], strict=True):
+            if distances[start] <= 0.0:
+                kept.append(start)
+            if distances[start] * distances[end] >= 0.0:
+                continue
+            key = (min(start, end), max(start, end))
+            if key not in cuts:
+                share = distances[key[0]] / (distances[key[0]] - distances[key[1]])
+                cuts[key] = len(vertices)
+                vertices.append(add(vertices[key[0]], scale(subtract(vertices[key[1]], vertices[key[0]]), share)))
+            kept.append(cuts[key])
+        return tuple(kept)
+
+    @staticmethod
+    def _cap(vertices: list[Vector3], rim: set[int], normal: Vector3) -> Face:
+        if len(rim) < 3:
+            return ()
+        middle = centroid(tuple(vertices[index] for index in rim))
+        first = normalize(subtract(vertices[min(rim)], middle))
+        second = cross(normal, first)
+
+        def angle(index: int) -> float:
+            offset = subtract(vertices[index], middle)
+            return math.atan2(dot(offset, second), dot(offset, first))
+
+        return tuple(sorted(rim, key=angle))
+
+
+def compacted(vertices: tuple[Vector3, ...], faces: tuple[Face, ...]) -> ConvexPolytope:
+    used = sorted({index for face in faces for index in face})
+    renumbered = {old: new for new, old in enumerate(used)}
+    return ConvexPolytope(
+        tuple(vertices[index] for index in used),
+        tuple(tuple(renumbered[index] for index in face) for face in faces),
+    )
