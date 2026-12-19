@@ -25,7 +25,7 @@ For each face, after its part is placed:
 
 4. Divide by `UV_METRES_PER_UNIT`.
 
-The signs keep each projection unmirrored seen from outside, so text-like detail in a texture reads the right way round on every side. On the side faces V is always height, so grain, streaks and drips run downwards.
+The signs keep each projection unmirrored seen from outside, so text-like detail in a texture reads the right way round on every side. On the side faces V is height, so grain, streaks and drips run downwards. The exception is a part with `turn_uv`, set by a builder for a part that lies along X: its projected UVs are turned a quarter turn, still unmirrored, so V runs along the part. The `fence` builder sets it on rails.
 
 Every face has its own UVs (stored per face corner), so there are seams at every edge. Tileable materials hide them; unique painted textures would not, and propgen is not meant for those.
 

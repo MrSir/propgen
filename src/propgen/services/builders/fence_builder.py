@@ -45,6 +45,7 @@ class FenceBuilder:
             primitive=TubeSpec(path=path, radius=fence.rail_radius, segments=fence.rail_segments, capped=True),
             placement=Placement(),
             slot=FENCE_RAIL_SLOT,
+            turn_uv=True,
         )
 
     def _rail_point(self, height: float, index: int) -> Vector3:

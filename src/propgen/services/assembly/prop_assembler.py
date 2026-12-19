@@ -4,6 +4,7 @@ from propgen.services.params.prop_parameters import PropParameters
 from propgen.services.primitives.primitive_factory import PrimitiveFactory
 from propgen.services.uv.box_projector import BoxProjector, create_box_projector
 from propgen.services.uv.fit_projector import FitProjector
+from propgen.services.uv.quarter_turn import quarter_turn
 
 
 class PropAssembler:
@@ -17,7 +18,8 @@ class PropAssembler:
         for part in parameters.parts:
             shape = self._factory.shape(part.primitive).placed(part.placement)
             projector = self._fit_projector if part.fit_uv else self._projector
-            accumulator.add(shape, projector.project(shape), part.slot)
+            face_uvs = projector.project(shape)
+            accumulator.add(shape, quarter_turn(face_uvs) if part.turn_uv else face_uvs, part.slot)
         return accumulator.build()
 
     def collision(self, parameters: PropParameters) -> tuple[Shape, ...]:

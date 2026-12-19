@@ -24,7 +24,7 @@ All in `propgen.services.params.prop_parameters`, frozen dataclasses:
 | Type | Fields |
 |---|---|
 | `PropParameters` | `name`, `lod_ratios`, `parts`, `collision` |
-| `PartParameters` | `primitive`, `placement`, `slot` |
+| `PartParameters` | `primitive`, `placement`, `slot`, `fit_uv`, `turn_uv` (both default `False`; only builders set `turn_uv`) |
 | `CollisionParameters` | `primitive`, `placement` |
 | `PropShapes` | `parts`, `collision`, what a builder returns |
 | `BoxSpec` | `size` |

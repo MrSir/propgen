@@ -47,6 +47,7 @@ class PartParameters:
     placement: Placement
     slot: str
     fit_uv: bool = False
+    turn_uv: bool = False
 
 
 @dataclass(frozen=True)

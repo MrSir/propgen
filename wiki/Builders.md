@@ -193,6 +193,8 @@ A fence or railing laid along a line: posts and spans of rails, one file each. E
 | `post` | ground under the post's centre; the post runs from `-post_embed` to `post_height` | `Post` | one cylinder |
 | `span` | ground under the start post's centre; the rails run along +X for `span_length` | `Rail` | one box from the lowest rail to the highest |
 
+Texture V runs along the length of both posts and rails, so a grain texture follows each piece.
+
 ### Laying a run
 
 `propgen.services.layout.run_layout.RunLayout(span_length, pivot_height, variant_count, ground_height)` places the pieces along a polyline of `(x, y)` points; `ground_height(x, y)` gives the ground's Z, and `pivot_height` is the mean of `rail_heights`. `layout(polyline)` returns a `Run`:
