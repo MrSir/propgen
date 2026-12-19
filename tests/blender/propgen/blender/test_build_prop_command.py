@@ -4,11 +4,15 @@ import bpy
 import pytest
 
 from propgen.blender.build_prop_command import create_build_prop_command
+from propgen.constants import BOULDER_SLOT
 from propgen.services.build.build_request import BuildRequest
 from tests.blender.fbx_snapshot import FbxSnapshotTaker
 from tests.constants import (
     BLENDER_SIZE_TOLERANCE,
     BOOM_GATE_PIECE_SUMMARIES,
+    BOULDER_FIELDS,
+    BOULDER_LOD_RATIOS,
+    BOULDER_NAME,
     EXAMPLE_CRATE_NAME,
     EXAMPLE_CRATE_SLOTS,
     EXAMPLE_CRATE_TRIANGLES,
@@ -148,3 +152,23 @@ def test_run_writes_each_fence_piece_with_its_collision(
     assert slots == meshes[name].slots
     assert triangles == meshes[name].triangle_count
     assert pytest.approx(size, abs=BLENDER_SIZE_TOLERANCE) == meshes[name].dimensions
+
+
+def test_run_writes_a_boulder_with_its_lods_and_a_convex_hull(
+    built_boulder: tuple[BuildRequest, list[Path]],
+    snapshots: FbxSnapshotTaker,
+) -> None:
+    request, written = built_boulder
+    assert [request.lod_path(BOULDER_NAME, lod) for lod in range(len(BOULDER_LOD_RATIOS))] == written
+
+    meshes = [snapshots.meshes(path) for path in written]
+    names = [BOULDER_NAME, *(f"{BOULDER_NAME}_LOD{lod}" for lod in range(1, len(BOULDER_LOD_RATIOS)))]
+
+    assert [BOULDER_NAME, f"UCX_{BOULDER_NAME}_00"] == sorted(meshes[0])
+    assert [[name] for name in names[1:]] == [sorted(level) for level in meshes[1:]]
+    counts = [level[name].triangle_count for level, name in zip(meshes, names, strict=True)]
+    assert counts[0] > counts[1] > counts[2] > 0
+    assert (BOULDER_SLOT,) == meshes[0][BOULDER_NAME].slots
+    assert () == meshes[0][f"UCX_{BOULDER_NAME}_00"].slots
+    assert meshes[0][f"UCX_{BOULDER_NAME}_00"].triangle_count > 0
+    assert pytest.approx(BOULDER_FIELDS["size"], abs=BLENDER_SIZE_TOLERANCE) == max(meshes[0][BOULDER_NAME].dimensions)

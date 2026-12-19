@@ -132,3 +132,50 @@ FENCE_PIECE_SUMMARIES = {
     "post": ("ExampleFencePost", 28, (0.12, 0.12, 1.3), 1, ("Post",)),
     "span": ("ExampleFenceSpan", 152, (2.12214, 0.08, 0.59999), 1, ("Rail",)),
 }
+
+BOULDER_FIELDS = {
+    "type": "boulder",
+    "seed": 101,
+    "size": 1.0,
+    "flatness": 0.25,
+    "points": 14,
+    "cuts": 4,
+    "bevel": 0.04,
+    "noise": 0.02,
+    "subdivisions": 1,
+}
+BOULDER_NAME = "TestBoulder"
+BOULDER_LOD_RATIOS = [1.0, 0.5, 0.25]
+BOULDER_SEEDS = (1, 101, 202, 303, 9999)
+BOULDER_SIZES = (0.3, 1.0, 2.5)
+BOULDER_SIZE_TOLERANCE = 1e-9
+BOULDER_CONVEX_TOLERANCE = 1e-6
+BOULDER_GROUND_TOLERANCE = 1e-9
+BOULDER_BAD_FIELDS = (
+    ("seed", -1),
+    ("seed", 1.5),
+    ("size", 0.0),
+    ("size", float("nan")),
+    ("size", float("inf")),
+    ("flatness", -0.1),
+    ("flatness", 0.8),
+    ("points", 7),
+    ("points", 33),
+    ("points", 8.5),
+    ("cuts", -1),
+    ("cuts", 13),
+    ("bevel", 0.06),
+    ("noise", 0.09),
+    ("subdivisions", 4),
+)
+OCTAHEDRON_HULL_POINTS = (
+    (1.0, 0.0, 0.0),
+    (-1.0, 0.0, 0.0),
+    (0.0, 1.0, 0.0),
+    (0.0, -1.0, 0.0),
+    (0.0, 0.0, 1.0),
+    (0.0, 0.0, -1.0),
+    (0.1, 0.1, 0.1),
+)
+OCTAHEDRON_CORNERS = 6
+OCTAHEDRON_FACES = 8
