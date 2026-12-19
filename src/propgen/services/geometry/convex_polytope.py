@@ -45,21 +45,49 @@ class ConvexPolytope:
 
 class ConvexHullBuilder:
     def build(self, points: tuple[Vector3, ...]) -> ConvexPolytope:
-        faces = tuple(face for triple in combinations(range(len(points)), 3) if (face := self._facet(points, triple)))
-        return compacted(points, faces)
+        corners = tuple(dict.fromkeys(points))
+        facets = dict(
+            found
+            for triple in combinations(range(len(corners)), 3)
+            if (found := self._supporting_plane(corners, triple))
+        )
+        return compacted(corners, tuple(self._outline(corners, members, normal) for members, normal in facets.items()))
 
     @staticmethod
-    def _facet(points: tuple[Vector3, ...], triple: tuple[int, int, int]) -> Face | None:
+    def _supporting_plane(
+        points: tuple[Vector3, ...], triple: tuple[int, int, int]
+    ) -> tuple[frozenset[int], Vector3] | None:
         origin = points[triple[0]]
         normal = cross(subtract(points[triple[1]], origin), subtract(points[triple[2]], origin))
         if length(normal) < GEOMETRY_EPSILON:
             return None
-        sides = [dot(normal, subtract(point, origin)) for index, point in enumerate(points) if index not in triple]
-        if max(sides) <= 0.0:
-            return triple
-        if min(sides) >= 0.0:
-            return (triple[0], triple[2], triple[1])
+        normal = normalize(normal)
+        heights = [dot(normal, subtract(point, origin)) for point in points]
+        members = frozenset(index for index, height in enumerate(heights) if abs(height) <= GEOMETRY_EPSILON)
+        if max(heights) <= GEOMETRY_EPSILON:
+            return members, normal
+        if min(heights) >= -GEOMETRY_EPSILON:
+            return members, scale(normal, -1.0)
         return None
+
+    def _outline(self, points: tuple[Vector3, ...], members: frozenset[int], normal: Vector3) -> Face:
+        outline = [min(members, key=lambda index: points[index])]
+        while (following := self._next_corner(points, members, normal, outline[-1])) != outline[0]:
+            outline.append(following)
+        first = outline.index(min(outline))
+        return tuple(outline[first:] + outline[:first])
+
+    @staticmethod
+    def _next_corner(points: tuple[Vector3, ...], members: frozenset[int], normal: Vector3, current: int) -> int:
+        others = sorted(members - {current})
+        best = others[0]
+        for other in others[1:]:
+            towards_best = subtract(points[best], points[current])
+            towards_other = subtract(points[other], points[current])
+            turn = dot(normal, cross(towards_best, towards_other))
+            if turn < -GEOMETRY_EPSILON or (turn <= GEOMETRY_EPSILON and length(towards_other) > length(towards_best)):
+                best = other
+        return best
 
 
 class PlaneClipper:
