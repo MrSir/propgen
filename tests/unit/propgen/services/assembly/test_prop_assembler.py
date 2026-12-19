@@ -1,3 +1,4 @@
+import pytest
 import pytest_mock
 
 from propgen.services.assembly.prop_assembler import PropAssembler, create_prop_assembler
@@ -13,6 +14,8 @@ TRIANGLE = Shape(((0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)), ((0, 1, 2)
 UVS = (((0.0, 0.0), (1.0, 0.0), (0.0, 1.0)),)
 SHIFT = Placement(origin=(0.0, 0.0, 5.0))
 FIT_UVS = (((0.5, 0.5), (1.0, 0.5), (0.5, 1.0)),)
+TURNED_UVS = (((0.0, 0.0), (0.0, 1.0), (-1.0, 0.0)),)
+TURNED_FIT_UVS = (((-0.5, 0.5), (-0.5, 1.0), (-1.0, 0.5)),)
 
 
 def parameters() -> PropParameters:
@@ -87,3 +90,25 @@ def test_mesh_projects_a_fit_uv_part_with_the_fit_projector(mocker: pytest_mock.
     fit_projector.project.assert_called_once_with(TRIANGLE.placed(SHIFT))
     projector.project.assert_called_once_with(TRIANGLE)
     assert FIT_UVS + UVS == mesh.face_uvs
+
+
+@pytest.mark.parametrize(("fit_uv", "turned"), [(False, TURNED_UVS), (True, TURNED_FIT_UVS)])
+def test_mesh_turns_the_uvs_of_a_turn_uv_part_only(
+    fit_uv: bool,
+    turned: tuple[tuple[tuple[float, float], ...], ...],
+    mocker: pytest_mock.MockerFixture,
+) -> None:
+    factory = mocker.MagicMock(spec=PrimitiveFactory)
+    factory.shape.return_value = TRIANGLE
+    projector = mocker.MagicMock(spec=BoxProjector)
+    projector.project.return_value = UVS
+    fit_projector = mocker.MagicMock(spec=FitProjector)
+    fit_projector.project.return_value = FIT_UVS
+    turning = PartParameters(BoxSpec((1.0, 1.0, 1.0)), SHIFT, SLOT_NAME, fit_uv=fit_uv, turn_uv=True)
+    plain = PartParameters(BoxSpec((2.0, 2.0, 2.0)), Placement(), OTHER_SLOT_NAME)
+
+    mesh = PropAssembler(factory, projector, fit_projector).mesh(
+        PropParameters(PROP_NAME, (1.0,), (turning, plain), ())
+    )
+
+    assert turned + UVS == mesh.face_uvs

@@ -33,7 +33,7 @@ Every part and collision shape may add `origin` `[x, y, z]` and `rotation_degree
 
 `slot` names a material slot. Parts with the same slot share it; the slot names become the FBX material names, which the importing engine maps to its own materials.
 
-UVs are box-projected in world space after placement at 1 UV unit = 1 m, so a material's tiling works out the same on every prop. Scale a texture in the material, never in the prop.
+UVs are box-projected in world space after placement at 1 UV unit = 1 m, so a material's tiling works out the same on every prop. Scale a texture in the material, never in the prop. The `fence` builder turns its rails' UVs a quarter turn (`turn_uv`, builders only), so texture V runs along both posts and rails.
 
 ## Builders
 

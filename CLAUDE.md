@@ -32,7 +32,7 @@ tests/
 
 ## Geometry rules
 - Units are metres, Z up. Every face winds counter-clockwise seen from outside, so its normal points out.
-- UVs are box-projected in world space after a part is placed, at `UV_METRES_PER_UNIT` (1 UV unit = 1 m), so every prop shares one texel density. Never add per-prop UV scales. The one exception is a part with `fit_uv`, which `FitProjector` maps onto 0–1 over its own bounds (X to U, Z to V, +Y-facing faces mirrored) for a face that shows one image, such as a sign board.
+- UVs are box-projected in world space after a part is placed, at `UV_METRES_PER_UNIT` (1 UV unit = 1 m), so every prop shares one texel density. Never add per-prop UV scales. The one exception is a part with `fit_uv`, which `FitProjector` maps onto 0–1 over its own bounds (X to U, Z to V, +Y-facing faces mirrored) for a face that shows one image, such as a sign board. A part a builder marks `turn_uv` keeps the box projection, turned a quarter turn so V runs along a part lying along X.
 - Collision shapes are convex primitives only (box, cylinder), exported as `UCX_<Name>_NN`.
 
 ## Python versions
