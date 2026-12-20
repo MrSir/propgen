@@ -38,7 +38,7 @@ class MeshSpec:
 
 
 PrimitiveSpec: TypeAlias = BoxSpec | CylinderSpec | TubeSpec | ExtrusionSpec | MeshSpec
-CollisionSpec: TypeAlias = BoxSpec | CylinderSpec
+CollisionSpec: TypeAlias = BoxSpec | CylinderSpec | MeshSpec
 
 
 @dataclass(frozen=True)

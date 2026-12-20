@@ -33,8 +33,7 @@ tests/
 ## Geometry rules
 - Units are metres, Z up. Every face winds counter-clockwise seen from outside, so its normal points out.
 - UVs are box-projected in world space after a part is placed, at `UV_METRES_PER_UNIT` (1 UV unit = 1 m), so every prop shares one texel density. Never add per-prop UV scales. The one exception is a part with `fit_uv`, which `FitProjector` maps onto 0–1 over its own bounds (X to U, Z to V, +Y-facing faces mirrored) for a face that shows one image, such as a sign board. A part a builder marks `turn_uv` keeps the box projection, turned a quarter turn so V runs along a part lying along X.
-- Collision shapes are convex primitives only (box, cylinder), exported as `UCX_<Name>_NN`.
-
+- Collision shapes are convex, exported as `UCX_<Name>_NN`. A parameter file may only write box and cylinder; a builder may also emit a convex mesh (`MeshSpec`), as `boulder` does.
 ## Python versions
 - The Poetry environment is Python 3.14 (`>=3.14.10,<3.15`), managed with Poetry.
 - `services/` and `blender/` also run inside Blender's and Unreal's bundled Pythons (3.11 in Blender 5.0 and in Unreal), so all code stays Python 3.11 compatible: no `type X = ...` statements and no PEP 695 generics. ruff and mypy target 3.11.

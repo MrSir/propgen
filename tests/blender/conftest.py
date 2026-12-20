@@ -9,6 +9,8 @@ from tests.blender.fbx_snapshot import FbxSnapshotTaker
 from tests.constants import (
     BLENDER_PROPS_FOLDER,
     BOOM_GATE_PIECE_SUMMARIES,
+    BOULDER_LOD_RATIOS,
+    BOULDER_NAME,
     EXAMPLE_BOOM_GATE_FILE_PATTERN,
     EXAMPLE_CRATE_FILE_NAME,
     EXAMPLE_FENCE_FILE_PATTERN,
@@ -18,7 +20,7 @@ from tests.constants import (
     PARAMETER_FILE_NAME,
     SIGN_PIECE_SUMMARIES,
 )
-from tests.helpers import sign_fields
+from tests.helpers import boulder_fields, sign_fields
 
 TEST_CUBE = {
     "format_version": 1,
@@ -78,6 +80,15 @@ def built_signs(tmp_path_factory: pytest.TempPathFactory) -> dict[str, list[Path
         params.write_text(json.dumps({"format_version": 1, "name": name, "builder": sign_fields(piece=piece)}))
         built[piece] = build(folder, params)[1]
     return built
+
+
+@pytest.fixture(scope="session")
+def built_boulder(tmp_path_factory: pytest.TempPathFactory) -> tuple[BuildRequest, list[Path]]:
+    folder = tmp_path_factory.mktemp(BLENDER_PROPS_FOLDER)
+    params = folder / PARAMETER_FILE_NAME
+    data = {"format_version": 1, "name": BOULDER_NAME, "lod_ratios": BOULDER_LOD_RATIOS, "builder": boulder_fields()}
+    params.write_text(json.dumps(data), encoding="utf-8")
+    return build(folder, params)
 
 
 @pytest.fixture

@@ -1,3 +1,5 @@
+from itertools import product
+
 EXAMPLES_FOLDER = "examples"
 EXAMPLE_CRATE_FILE_NAME = "example_crate.json"
 EXAMPLE_CRATE_NAME = "ExampleCrate"
@@ -132,3 +134,95 @@ FENCE_PIECE_SUMMARIES = {
     "post": ("ExampleFencePost", 28, (0.12, 0.12, 1.3), 1, ("Post",)),
     "span": ("ExampleFenceSpan", 152, (2.12214, 0.08, 0.59999), 1, ("Rail",)),
 }
+
+BOULDER_FIELDS = {
+    "type": "boulder",
+    "seed": 101,
+    "size": 1.0,
+    "flatness": 0.25,
+    "points": 14,
+    "cuts": 4,
+    "bevel": 0.04,
+    "noise": 0.02,
+    "subdivisions": 1,
+}
+BOULDER_NAME = "TestBoulder"
+BOULDER_LOD_RATIOS = [1.0, 0.5, 0.25]
+BOULDER_SEEDS = (1, 101, 202, 303, 9999)
+BOULDER_SIZES = (0.3, 1.0, 2.5)
+BOULDER_SIZE_TOLERANCE = 1e-9
+BOULDER_TINY_SEEDS = tuple(range(10))
+BOULDER_CONVEX_TOLERANCE = 1e-6
+BOULDER_GROUND_TOLERANCE = 1e-9
+BOULDER_SLIVER_SEEDS = (66, 326, 329)
+BOULDER_HARD_CASES = (
+    {"points": 32, "cuts": 12, "flatness": 0.7, "bevel": 0.05, "noise": 0.08, "subdivisions": 0, "seed": 0},
+    {"points": 32, "cuts": 1, "flatness": 0.0, "bevel": 0.0, "noise": 0.08, "subdivisions": 0, "seed": 4},
+    {"points": 32, "cuts": 12, "flatness": 0.557, "bevel": 0.033, "noise": 0.08, "subdivisions": 0, "seed": 5},
+    {"points": 8, "cuts": 9, "flatness": 0.7, "bevel": 0.027, "noise": 0.0, "subdivisions": 0, "seed": 346},
+    {"points": 12, "cuts": 12, "flatness": 0.7, "bevel": 0.05, "noise": 0.0, "subdivisions": 1, "seed": 973},
+    {"points": 29, "cuts": 0, "flatness": 0.0, "bevel": 0.05, "noise": 0.0, "subdivisions": 0, "seed": 1039},
+    {"points": 32, "cuts": 12, "flatness": 0.7, "bevel": 0.024, "noise": 0.08, "subdivisions": 1, "seed": 2250},
+    {"points": 8, "cuts": 12, "flatness": 0.0, "bevel": 0.0, "noise": 0.045, "subdivisions": 1, "seed": 2314},
+    {"points": 32, "cuts": 12, "flatness": 0.7, "bevel": 0.05, "noise": 0.08, "subdivisions": 3, "seed": 66},
+)
+HULL_SCALES = (1e-6, 1e-3, 1e3, 1e6)
+CLIP_NORMAL_LENGTHS = (1e-8, 1e8)
+BOULDER_BAD_FIELDS = (
+    ("seed", -1),
+    ("seed", 1.5),
+    ("size", 0.0),
+    ("size", float("nan")),
+    ("size", float("inf")),
+    ("flatness", -0.1),
+    ("flatness", 0.8),
+    ("points", 7),
+    ("points", 33),
+    ("points", 8.5),
+    ("cuts", -1),
+    ("cuts", 13),
+    ("bevel", 0.06),
+    ("noise", 0.09),
+    ("subdivisions", 4),
+)
+OCTAHEDRON_HULL_POINTS = (
+    (1.0, 0.0, 0.0),
+    (-1.0, 0.0, 0.0),
+    (0.0, 1.0, 0.0),
+    (0.0, -1.0, 0.0),
+    (0.0, 0.0, 1.0),
+    (0.0, 0.0, -1.0),
+    (0.1, 0.1, 0.1),
+)
+OCTAHEDRON_CORNERS = 6
+OCTAHEDRON_FACES = 8
+CUBE_HULL_POINTS: tuple[tuple[float, float, float], ...] = tuple((x, y, z) for x, y, z in product((0.0, 1.0), repeat=3))
+CUBE_CORNERS = 8
+CUBE_FACETS = 6
+CUBE_SPARE_POINTS = (
+    ((0.5, 0.5, 1.0),),
+    ((0.5, 0.0, 0.0),),
+    ((0.0, 0.0, 0.0), (1.0, 1.0, 1.0)),
+    ((1e-12, 0.0, 0.0),),
+)
+FLAT_HULL_POINTS = (
+    (),
+    tuple((float(step), 0.0, 0.0) for step in range(5)),
+    ((0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (1.0, 1.0, 0.0), (0.0, 1.0, 0.0)),
+)
+NEAR_DUPLICATE_POINT = (1e-12, 0.0, 0.0)
+NEARLY_COPLANAR_HULL_POINTS = (
+    (0.0, 1.0, 1.0),
+    (0.99999999, 0.0, 1.0),
+    (1.0, 1.0, 0.99999999),
+    (0.5, 0.5, 1.0),
+    (0.5, 0.0, 0.0),
+)
+HULL_TIMEOUT_SECONDS = 10
+HULL_COUNT_SCRIPT = """
+from propgen.services.geometry.convex_polytope import ConvexHullBuilder
+
+result = ConvexHullBuilder().build({points!r})
+print(len(result.vertices), len(result.faces))
+"""
+NON_FINITE_VALUES = (float("nan"), float("inf"), float("-inf"))

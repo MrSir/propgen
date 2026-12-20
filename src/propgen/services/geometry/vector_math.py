@@ -11,6 +11,15 @@ class DegenerateVectorError(ValueError):
     pass
 
 
+class NonFiniteValueError(ValueError):
+    pass
+
+
+def require_finite(name: str, *values: float) -> None:
+    if not all(math.isfinite(value) for value in values):
+        raise NonFiniteValueError(f"{name} must be finite, got {values}")
+
+
 def add(a: Vector3, b: Vector3) -> Vector3:
     return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
 
@@ -35,11 +44,15 @@ def length(a: Vector3) -> float:
     return math.sqrt(dot(a, a))
 
 
-def normalize(a: Vector3) -> Vector3:
+def require_direction(a: Vector3) -> float:
     size = length(a)
     if size < GEOMETRY_EPSILON:
         raise DegenerateVectorError(f"cannot normalize the zero-length vector {a}")
-    return scale(a, 1.0 / size)
+    return size
+
+
+def normalize(a: Vector3) -> Vector3:
+    return scale(a, 1.0 / require_direction(a))
 
 
 def polygon_normal(points: tuple[Vector3, ...]) -> Vector3:

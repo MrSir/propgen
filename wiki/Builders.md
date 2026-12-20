@@ -28,6 +28,7 @@ A builder makes a prop's `parts` and `collision` from a few sizes, so a prop tha
 | `sign` | A sign in four pieces: a bent rectangular board, a flat triangular board, a single post and a double post. |
 | `cut_face` | A quarry rock face in three pieces: straight, inside corner and outside corner. |
 | `fence` | A fence or railing in two pieces: a post and a span of rails. |
+| `boulder` | An angular blasted-rock boulder with a convex hull for collision. |
 
 The builder's proportions that are not fields (footing margin, cap overhang, hub radius and so on) are generic constants in `src/propgen/constants.py`, named `BOOM_GATE_*`.
 
@@ -215,3 +216,20 @@ A builder is a generic shape family, not one game's prop: its sizes come from th
 5. Add an example file to `examples/`, tests, and a section on this page.
 
 See [Architecture](Architecture#builders).
+
+## boulder
+
+One seeded rock per file: the convex hull of random points, cut by random planes, its edges chamfered, then subdivided and roughened by noise. The same file always makes the same mesh.
+
+| Field | Range | Meaning |
+|---|---|---|
+| `seed` | 0–2147483647 | Picks the shape |
+| `size` | 0.001–1000 | Longest extent in metres |
+| `flatness` | 0–0.7 | How much lower than wide |
+| `points` | 8–32 | Random points of the start hull |
+| `cuts` | 0–12 | Random plane cuts |
+| `bevel` | 0–0.05 | Edge chamfer, as a share of `size` |
+| `noise` | 0–0.08 | Largest in-or-out move of a point inside a facet, as a share of `size`; narrow facets move less, facet edges stay put |
+| `subdivisions` | 0–3 | Each level makes four triangles of one |
+
+The mesh is closed, has the slot `Rock` and its origin at the centre of its base. Its one collision shape is the convex hull after the cuts and before the chamfer and noise. A builder is the only way to get a hull as collision: a hand-written `collision` list stays `box` and `cylinder`.

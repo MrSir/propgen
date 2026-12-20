@@ -1,13 +1,15 @@
+from collections import Counter
 from typing import Any
 
 from propgen.services.builders.boom_gate_parameters import BoomGateParameters
+from propgen.services.builders.boulder_parameters import BoulderParameters
 from propgen.services.builders.cut_face_parameters import CutFaceParameters
 from propgen.services.builders.fence_parameters import FenceParameters
 from propgen.services.builders.sign_parameters import SignParameters
 from propgen.services.geometry.vector_math import Vector3, dot, polygon_normal, subtract
 from propgen.services.mesh.shape import Shape
-from propgen.services.params.prop_parameters import BoxSpec, CollisionParameters, PartParameters
-from tests.constants import BOOM_GATE_FIELDS, CUT_FACE_FIELDS, FENCE_FIELDS, SIGN_FIELDS
+from propgen.services.params.prop_parameters import BoxSpec, CollisionParameters, MeshSpec, PartParameters
+from tests.constants import BOOM_GATE_FIELDS, BOULDER_FIELDS, CUT_FACE_FIELDS, FENCE_FIELDS, SIGN_FIELDS
 
 
 def centre(points: tuple[Vector3, ...]) -> Vector3:
@@ -84,3 +86,35 @@ def fence_parameters(**overrides: Any) -> FenceParameters:
     del fields["type"]
     fields["rail_heights"] = tuple(fields["rail_heights"])
     return FenceParameters(**fields)
+
+
+def boulder_fields(**overrides: Any) -> dict[str, Any]:
+    return {**BOULDER_FIELDS, **overrides}
+
+
+def boulder_parameters(**overrides: Any) -> BoulderParameters:
+    fields = boulder_fields(**overrides)
+    del fields["type"]
+    return BoulderParameters(**fields)
+
+
+def closed_edge_counts(faces: tuple[tuple[int, ...], ...]) -> set[int]:
+    directed = Counter((start, end) for face in faces for start, end in zip(face, face[1:] + face[:1], strict=True))
+    return set(directed.values()) | {0 for start, end in directed if (end, start) not in directed}
+
+
+def mesh_extent(positions: tuple[Vector3, ...]) -> tuple[float, float, float]:
+    spans = [max(point[axis] for point in positions) - min(point[axis] for point in positions) for axis in range(3)]
+    return spans[0], spans[1], spans[2]
+
+
+def folded_faces(smooth: MeshSpec, rough: MeshSpec) -> int:
+    assert smooth.faces == rough.faces
+    return sum(
+        dot(
+            polygon_normal(tuple(smooth.positions[index] for index in face)),
+            polygon_normal(tuple(rough.positions[index] for index in face)),
+        )
+        <= 0.0
+        for face in smooth.faces
+    )

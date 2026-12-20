@@ -1,5 +1,6 @@
 from propgen.constants import (
     BOOM_GATE_BUILDER,
+    BOULDER_BUILDER,
     BUILDER_TYPE_KEY,
     BUILDER_TYPES,
     CUT_FACE_BUILDER,
@@ -8,6 +9,8 @@ from propgen.constants import (
 )
 from propgen.services.builders.boom_gate_builder import BoomGateBuilder
 from propgen.services.builders.boom_gate_parameter_reader import BoomGateParameterReader
+from propgen.services.builders.boulder_builder import BoulderBuilder
+from propgen.services.builders.boulder_parameter_reader import BoulderParameterReader
 from propgen.services.builders.cut_face_builder import CutFaceBuilder
 from propgen.services.builders.cut_face_parameter_reader import CutFaceParameterReader
 from propgen.services.builders.fence_builder import FenceBuilder
@@ -25,14 +28,18 @@ class BuilderReader:
         signs: SignParameterReader,
         cut_faces: CutFaceParameterReader,
         fences: FenceParameterReader,
+        boulders: BoulderParameterReader,
     ) -> None:
         self._boom_gates = boom_gates
         self._signs = signs
         self._cut_faces = cut_faces
         self._fences = fences
+        self._boulders = boulders
 
     def read(self, fields: FieldReader) -> PropShapes:
         kind = fields.text(BUILDER_TYPE_KEY)
+        if kind == BOULDER_BUILDER:
+            return BoulderBuilder(self._boulders.read(fields)).build()
         if kind == SIGN_BUILDER:
             return SignBuilder(self._signs.read(fields)).build()
         if kind == CUT_FACE_BUILDER:
@@ -48,5 +55,9 @@ class BuilderReader:
 
 def create_builder_reader() -> BuilderReader:
     return BuilderReader(
-        BoomGateParameterReader(), SignParameterReader(), CutFaceParameterReader(), FenceParameterReader()
+        BoomGateParameterReader(),
+        SignParameterReader(),
+        CutFaceParameterReader(),
+        FenceParameterReader(),
+        BoulderParameterReader(),
     )
