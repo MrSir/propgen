@@ -52,7 +52,16 @@ class ConvexPolytope:
 class ConvexHullBuilder:
     def build(self, points: tuple[Vector3, ...]) -> ConvexPolytope:
         require_finite("hull points", *(value for point in points for value in point))
-        corners = self._welded(points)
+        if not points:
+            raise DegenerateHullError("no points enclose no volume")
+        low = tuple(min(point[axis] for point in points) for axis in range(3))
+        extent = max(max(point[axis] for point in points) - low[axis] for axis in range(3))
+        if extent <= 0.0 or not math.isfinite(extent):
+            raise DegenerateHullError(f"{len(points)} points with extent {extent} enclose no volume")
+        kept = self._welded(points, extent)
+        corners = tuple(
+            ((point[0] - low[0]) / extent, (point[1] - low[1]) / extent, (point[2] - low[2]) / extent) for point in kept
+        )
         facets = self._maximal(
             dict(
                 found
@@ -62,13 +71,13 @@ class ConvexHullBuilder:
         )
         if len(facets) < MIN_SOLID_FACETS:
             raise DegenerateHullError(f"{len(corners)} distinct points enclose no volume")
-        return compacted(corners, tuple(self._outline(corners, members, normal) for members, normal in facets.items()))
+        return compacted(kept, tuple(self._outline(corners, members, normal) for members, normal in facets.items()))
 
     @staticmethod
-    def _welded(points: tuple[Vector3, ...]) -> tuple[Vector3, ...]:
+    def _welded(points: tuple[Vector3, ...], extent: float) -> tuple[Vector3, ...]:
         kept: list[Vector3] = []
         for point in points:
-            if all(length(subtract(point, other)) > GEOMETRY_EPSILON for other in kept):
+            if all(length(subtract(point, other)) > GEOMETRY_EPSILON * extent for other in kept):
                 kept.append(point)
         return tuple(kept)
 
@@ -117,8 +126,12 @@ class ConvexHullBuilder:
 class PlaneClipper:
     def clip(self, polytope: ConvexPolytope, normal: Vector3, offset: float) -> ConvexPolytope:
         require_finite("clip plane", *normal, offset)
-        require_direction(normal)
-        distances = [self._snapped(dot(normal, vertex) - offset) for vertex in polytope.vertices]
+        size = require_direction(normal)
+        tolerance = GEOMETRY_EPSILON * max(
+            max(vertex[axis] for vertex in polytope.vertices) - min(vertex[axis] for vertex in polytope.vertices)
+            for axis in range(3)
+        )
+        distances = [self._snapped((dot(normal, vertex) - offset) / size, tolerance) for vertex in polytope.vertices]
         if max(distances) <= 0.0:
             return polytope
         vertices = list(polytope.vertices)
@@ -134,8 +147,8 @@ class PlaneClipper:
         return compacted(tuple(vertices), tuple(face for face in faces if len(face) >= 3))
 
     @staticmethod
-    def _snapped(distance: float) -> float:
-        return 0.0 if abs(distance) <= GEOMETRY_EPSILON else distance
+    def _snapped(distance: float, tolerance: float) -> float:
+        return 0.0 if abs(distance) <= tolerance else distance
 
     @staticmethod
     def _clipped_face(

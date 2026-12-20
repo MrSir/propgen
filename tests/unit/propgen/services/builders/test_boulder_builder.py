@@ -1,18 +1,31 @@
+import math
+
 import pytest
 
-from propgen.constants import BOULDER_SLOT, SIZE_LIMITS
+from propgen.constants import (
+    BOULDER_BEVEL_LIMITS,
+    BOULDER_CUT_LIMITS,
+    BOULDER_FLATNESS_LIMITS,
+    BOULDER_NOISE_LIMITS,
+    BOULDER_POINT_LIMITS,
+    BOULDER_SLOT,
+    BOULDER_SUBDIVISION_LIMITS,
+    SIZE_LIMITS,
+)
 from propgen.services.builders.boulder_builder import BoulderBuilder
 from propgen.services.geometry.vector_math import dot, polygon_normal, subtract
 from propgen.services.params.prop_parameters import MeshSpec, PropShapes
 from tests.constants import (
     BOULDER_CONVEX_TOLERANCE,
     BOULDER_GROUND_TOLERANCE,
+    BOULDER_HARD_CASES,
     BOULDER_SEEDS,
     BOULDER_SIZE_TOLERANCE,
     BOULDER_SIZES,
+    BOULDER_SLIVER_SEEDS,
     BOULDER_TINY_SEEDS,
 )
-from tests.helpers import boulder_parameters, closed_edge_counts, mesh_extent
+from tests.helpers import boulder_parameters, closed_edge_counts, folded_faces, mesh_extent
 
 
 def build(**overrides: object) -> PropShapes:
@@ -53,6 +66,33 @@ def test_the_smallest_size_the_reader_accepts_builds_a_closed_boulder(seed: int)
     shapes = build(seed=seed, size=SIZE_LIMITS[0])
 
     assert {1} == closed_edge_counts(mesh(shapes).faces)
+
+
+@pytest.mark.parametrize("seed", BOULDER_SLIVER_SEEDS)
+def test_the_most_cut_and_bevelled_boulder_the_reader_accepts_is_closed(seed: int) -> None:
+    shapes = build(
+        seed=seed,
+        points=BOULDER_POINT_LIMITS[1],
+        cuts=BOULDER_CUT_LIMITS[1],
+        bevel=BOULDER_BEVEL_LIMITS[1],
+        noise=BOULDER_NOISE_LIMITS[1],
+        flatness=BOULDER_FLATNESS_LIMITS[1],
+        subdivisions=BOULDER_SUBDIVISION_LIMITS[0],
+    )
+
+    assert {1} == closed_edge_counts(mesh(shapes).faces)
+    assert {1} == closed_edge_counts(hull(shapes).faces)
+
+
+@pytest.mark.parametrize("seed", BOULDER_SEEDS)
+def test_the_size_scales_the_boulder_without_changing_its_shape(seed: int) -> None:
+    small = mesh(build(seed=seed, size=BOULDER_SIZES[0]))
+    large = mesh(build(seed=seed, size=BOULDER_SIZES[-1]))
+    factor = BOULDER_SIZES[-1] / BOULDER_SIZES[0]
+
+    assert small.faces == large.faces
+    for near, far in zip(small.positions, large.positions, strict=True):
+        assert pytest.approx(tuple(value * factor for value in near), abs=BOULDER_SIZE_TOLERANCE) == far
 
 
 @pytest.mark.parametrize("size", BOULDER_SIZES)
@@ -120,3 +160,18 @@ def test_flatness_lowers_the_boulder() -> None:
     flat_one = mesh_extent(mesh(build(flatness=0.7, cuts=0)).positions)
 
     assert flat_one[2] / max(flat_one) < round_one[2] / max(round_one)
+
+
+@pytest.mark.parametrize("case", BOULDER_HARD_CASES, ids=lambda case: str(case["seed"]))
+def test_a_hard_boulder_is_closed_without_slivers(case: dict[str, float]) -> None:
+    shapes = build(**case)
+
+    for spec in (mesh(shapes), hull(shapes)):
+        assert {1} == closed_edge_counts(spec.faces)
+        for face in spec.faces:
+            assert pytest.approx(1.0) == math.hypot(*polygon_normal(tuple(spec.positions[index] for index in face)))
+
+
+@pytest.mark.parametrize("case", BOULDER_HARD_CASES, ids=lambda case: str(case["seed"]))
+def test_the_noise_folds_no_triangle(case: dict[str, float]) -> None:
+    assert 0 == folded_faces(mesh(build(**{**case, "noise": 0.0})), mesh(build(**case)))

@@ -219,7 +219,7 @@ See [Architecture](Architecture#builders).
 
 ## boulder
 
-One seeded rock per file: the convex hull of random points, cut by random planes, its edges chamfered, then subdivided and displaced by noise. The same file always makes the same mesh.
+One seeded rock per file: the convex hull of random points, cut by random planes, its edges chamfered, then subdivided and roughened by noise. The same file always makes the same mesh.
 
 | Field | Range | Meaning |
 |---|---|---|
@@ -229,7 +229,7 @@ One seeded rock per file: the convex hull of random points, cut by random planes
 | `points` | 8–32 | Random points of the start hull |
 | `cuts` | 0–12 | Random plane cuts |
 | `bevel` | 0–0.05 | Edge chamfer, as a share of `size` |
-| `noise` | 0–0.08 | Displacement, as a share of `size` |
+| `noise` | 0–0.08 | Largest in-or-out move of a point inside a facet, as a share of `size`; narrow facets move less, facet edges stay put |
 | `subdivisions` | 0–3 | Each level makes four triangles of one |
 
 The mesh is closed, has the slot `Rock` and its origin at the centre of its base. Its one collision shape is the convex hull after the cuts and before the chamfer and noise. A builder is the only way to get a hull as collision: a hand-written `collision` list stays `box` and `cylinder`.

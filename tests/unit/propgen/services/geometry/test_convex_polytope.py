@@ -13,12 +13,14 @@ from propgen.services.geometry.convex_polytope import (
 )
 from propgen.services.geometry.vector_math import DegenerateVectorError, NonFiniteValueError, Vector3
 from tests.constants import (
+    CLIP_NORMAL_LENGTHS,
     CUBE_CORNERS,
     CUBE_FACETS,
     CUBE_HULL_POINTS,
     CUBE_SPARE_POINTS,
     FLAT_HULL_POINTS,
     HULL_COUNT_SCRIPT,
+    HULL_SCALES,
     HULL_TIMEOUT_SECONDS,
     NEAR_DUPLICATE_POINT,
     NEARLY_COPLANAR_HULL_POINTS,
@@ -144,3 +146,21 @@ def test_clipping_beside_the_solid_changes_nothing() -> None:
     solid = octahedron()
 
     assert solid is PlaneClipper().clip(solid, (0.0, 0.0, 1.0), 2.0)
+
+
+@pytest.mark.parametrize("factor", HULL_SCALES)
+def test_the_hull_does_not_depend_on_the_size_of_the_points(factor: float) -> None:
+    points = tuple((point[0] * factor, point[1] * factor, point[2] * factor) for point in CUBE_HULL_POINTS)
+
+    result = ConvexHullBuilder().build(points)
+
+    assert CUBE_FACETS == len(result.faces)
+    assert {1} == closed_edge_counts(result.faces)
+    assert pytest.approx((factor, factor, factor)) == mesh_extent(result.vertices)
+
+
+@pytest.mark.parametrize("size", CLIP_NORMAL_LENGTHS)
+def test_clipping_does_not_depend_on_the_length_of_the_normal(size: float) -> None:
+    result = PlaneClipper().clip(octahedron(), (0.0, 0.0, size), 0.5 * size)
+
+    assert pytest.approx((2.0, 2.0, 1.5)) == mesh_extent(result.vertices)

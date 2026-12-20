@@ -154,6 +154,20 @@ BOULDER_SIZE_TOLERANCE = 1e-9
 BOULDER_TINY_SEEDS = tuple(range(10))
 BOULDER_CONVEX_TOLERANCE = 1e-6
 BOULDER_GROUND_TOLERANCE = 1e-9
+BOULDER_SLIVER_SEEDS = (66, 326, 329)
+BOULDER_HARD_CASES = (
+    {"points": 32, "cuts": 12, "flatness": 0.7, "bevel": 0.05, "noise": 0.08, "subdivisions": 0, "seed": 0},
+    {"points": 32, "cuts": 1, "flatness": 0.0, "bevel": 0.0, "noise": 0.08, "subdivisions": 0, "seed": 4},
+    {"points": 32, "cuts": 12, "flatness": 0.557, "bevel": 0.033, "noise": 0.08, "subdivisions": 0, "seed": 5},
+    {"points": 8, "cuts": 9, "flatness": 0.7, "bevel": 0.027, "noise": 0.0, "subdivisions": 0, "seed": 346},
+    {"points": 12, "cuts": 12, "flatness": 0.7, "bevel": 0.05, "noise": 0.0, "subdivisions": 1, "seed": 973},
+    {"points": 29, "cuts": 0, "flatness": 0.0, "bevel": 0.05, "noise": 0.0, "subdivisions": 0, "seed": 1039},
+    {"points": 32, "cuts": 12, "flatness": 0.7, "bevel": 0.024, "noise": 0.08, "subdivisions": 1, "seed": 2250},
+    {"points": 8, "cuts": 12, "flatness": 0.0, "bevel": 0.0, "noise": 0.045, "subdivisions": 1, "seed": 2314},
+    {"points": 32, "cuts": 12, "flatness": 0.7, "bevel": 0.05, "noise": 0.08, "subdivisions": 3, "seed": 66},
+)
+HULL_SCALES = (1e-6, 1e-3, 1e3, 1e6)
+CLIP_NORMAL_LENGTHS = (1e-8, 1e8)
 BOULDER_BAD_FIELDS = (
     ("seed", -1),
     ("seed", 1.5),
