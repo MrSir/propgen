@@ -7,6 +7,7 @@ on:
   pull_request:
     branches:
     - main
+    types: [opened, edited, synchronize, reopened]
 
 permissions:
   contents: read        # For checkout and comparing commits
@@ -29,7 +30,7 @@ jobs:
         run: |
           if [[ ! "$PR_TITLE" =~ ^(MAJOR|MINOR|PATCH)([[:space:]]|$) ]]; then
               echo "Error: PR title must start with a MAJOR, MINOR, or PATCH identifier, e.g., 'PATCH M03-T23'"
-              exit 1 
+              exit 1
           fi
 
   lint:
