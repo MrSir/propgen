@@ -65,8 +65,11 @@ def reach_from_first(points: tuple[tuple[float, ...], ...]) -> float:
 
 
 def area_noise(points: tuple[tuple[float, ...], ...]) -> float:
-    rounding = AREA_NOISE_FACTOR * sys.float_info.epsilon * largest_component(points)
-    return len(points) * rounding * reach_from_first(points)
+    return area_noise_within(points, largest_component(points))
+
+
+def area_noise_within(points: tuple[tuple[float, ...], ...], largest: float) -> float:
+    return len(points) * AREA_NOISE_FACTOR * sys.float_info.epsilon * largest * reach_from_first(points)
 
 
 def polygon_normal(points: tuple[Vector3, ...]) -> Vector3:

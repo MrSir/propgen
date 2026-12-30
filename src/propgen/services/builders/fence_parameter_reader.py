@@ -17,6 +17,7 @@ from propgen.constants import (
 )
 from propgen.services.builders.fence_parameters import FenceParameters
 from propgen.services.params.field_reader import FieldReader, PropParameterError
+from propgen.services.primitives.tube_path import TubePath
 
 
 class FenceParameterReader:
@@ -39,6 +40,7 @@ class FenceParameterReader:
         self._check_bend(fields, parameters)
         self._check_overlap(fields, parameters)
         self._check_rails(fields, parameters)
+        self._check_rail_radius(fields, parameters)
         return parameters
 
     @staticmethod
@@ -74,3 +76,9 @@ class FenceParameterReader:
             raise PropParameterError(path, "the lowest rail must stay above the ground")
         if heights[-1] + parameters.rail_radius > parameters.post_height:
             raise PropParameterError(path, "the top rail must not reach above post_height")
+
+    @staticmethod
+    def _check_rail_radius(fields: FieldReader, parameters: FenceParameters) -> None:
+        path = TubePath(parameters.rail_path(parameters.rail_heights[0]))
+        if path.folds(parameters.rail_radius, parameters.rail_segments):
+            raise PropParameterError(fields.child_path("rail_radius"), "is too large for the bend of the rails")

@@ -28,8 +28,8 @@ Every part and collision shape may add `origin` `[x, y, z]` and `rotation_degree
 |---|---|---|
 | `box` | `size` `[x, y, z]` | Centred on the origin. |
 | `cylinder` | `radius`, `height`, `segments` (3–64, default 12) | Base at the origin, along +Z; smooth sides, flat caps. |
-| `tube` | `path` (2–256 points), `radius`, `segments`, `capped` (default `true`) | A ring at every path point; no two neighbouring points the same, no 180° turn back. |
-| `extrusion` | `profile` (3–256 `[x, y]` points, counter-clockwise), `depth` | Profile in XY, extruded along +Z from 0 to `depth`. |
+| `tube` | `path` (2–256 points), `radius`, `segments`, `capped` (default `true`) | A ring at every path point; no two neighbouring points closer than 1 mm, no turn back of about 169° or more, and no radius so large that the tube folds at a bend. |
+| `extrusion` | `profile` (3–256 `[x, y]` points, counter-clockwise, neighbours at least 1 mm apart, first point not repeated at the end), `depth` | Profile in XY, extruded along +Z from 0 to `depth`. |
 
 `slot` names a material slot. Parts with the same slot share it; the slot names become the FBX material names, which the importing engine maps to its own materials.
 

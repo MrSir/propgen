@@ -40,9 +40,9 @@ To lay a cylinder along another axis, rotate it: `[0, 90, 0]` points it along +X
   "radius": 0.02, "segments": 6 }
 ```
 
-A ring at every path point, at right angles to the path's direction there. The direction at a point is the line from the point before it to the point after it, so bends are mitred halfway. Each ring is turned from the one before with the least twist (parallel transport), so long tubes do not corkscrew. With `capped` (the default) both ends get flat caps.
+A ring at every path point, at right angles to the path's direction there. The direction at a point is halfway between the directions of the two segments that meet there, however long each one is, so bends are mitred halfway. Each ring is turned from the one before with the least twist (parallel transport), so long tubes do not corkscrew. With `capped` (the default) both ends get flat caps.
 
-Use it for railings, handles, pipes and cables. For a sharp corner, add two points close to the corner; for a smooth bend, add more points along an arc.
+Use it for railings, handles, pipes and cables. For a sharp corner, add two points near the corner, each a little further from it than the tube's radius (closer folds the tube, and the file is rejected); for a smooth bend, add more points along an arc.
 
 A tube's radius stays the same everywhere; at a sharp bend the ring is not widened, so a 90° corner is pinched. Keep bends to about 45° per point.
 

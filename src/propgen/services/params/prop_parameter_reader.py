@@ -1,4 +1,5 @@
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -20,6 +21,7 @@ from propgen.constants import (
     PART_KEYS,
     PART_PRIMITIVES,
     PATH_POINT_LIMITS,
+    PLACED_POSITION_LIMIT,
     PLACEMENT_KEYS,
     POSITION_LIMITS,
     PRIMITIVE_KEYS,
@@ -40,11 +42,9 @@ from propgen.services.geometry.placement import Placement
 from propgen.services.geometry.vector_math import (
     Vector2,
     Vector3,
-    area_noise,
+    area_noise_within,
     as_vector3,
-    length,
     signed_area,
-    subtract,
 )
 from propgen.services.params.field_reader import FieldReader, PropParameterError
 from propgen.services.params.prop_parameters import (
@@ -58,6 +58,7 @@ from propgen.services.params.prop_parameters import (
     PropShapes,
     TubeSpec,
 )
+from propgen.services.primitives.tube_path import TubePath
 
 
 class PropParameterReader:
@@ -157,13 +158,19 @@ class PropParameterReader:
                 segments=self._segments(fields),
             )
         if kind == TUBE_PRIMITIVE:
-            return TubeSpec(
-                path=self._path(fields),
-                radius=fields.number("radius", SIZE_LIMITS),
-                segments=self._segments(fields),
-                capped=fields.flag("capped", True),
-            )
+            return self._tube(fields)
         return ExtrusionSpec(profile=self._profile(fields), depth=fields.number("depth", SIZE_LIMITS))
+
+    def _tube(self, fields: FieldReader) -> TubeSpec:
+        tube = TubeSpec(
+            path=self._path(fields),
+            radius=fields.number("radius", SIZE_LIMITS),
+            segments=self._segments(fields),
+            capped=fields.flag("capped", True),
+        )
+        if TubePath(tube.path).folds(tube.radius, tube.segments):
+            raise PropParameterError(fields.child_path("radius"), "is too large for the bends of the path")
+        return tube
 
     @staticmethod
     def _segments(fields: FieldReader) -> int:
@@ -173,22 +180,35 @@ class PropParameterReader:
         points = tuple(
             as_vector3(point) for point in fields.vectors("path", PATH_POINT_LIMITS, VECTOR_COMPONENTS, POSITION_LIMITS)
         )
-        for index in range(len(points) - 1):
-            if length(subtract(points[index + 1], points[index])) < SIZE_LIMITS[0]:
-                raise PropParameterError(f"{fields.child_path('path')}[{index + 1}]", "repeats the point before it")
+        path = fields.child_path("path")
+        self._reject_repeats(points, path)
+        turn = TubePath(points).sharp_turn()
+        if turn is not None:
+            raise PropParameterError(f"{path}[{turn}]", "turns back too sharply for a tube")
         return points
 
+    def _reject_repeats(self, points: tuple[tuple[float, ...], ...], path: str) -> None:
+        for index in range(1, len(points)):
+            if self._repeats(points[index], points[index - 1]):
+                raise PropParameterError(f"{path}[{index}]", "repeats the point before it")
+
     @staticmethod
-    def _profile(fields: FieldReader) -> tuple[Vector2, ...]:
+    def _repeats(point: tuple[float, ...], other: tuple[float, ...]) -> bool:
+        return math.dist(point, other) < SIZE_LIMITS[0] - GEOMETRY_EPSILON
+
+    def _profile(self, fields: FieldReader) -> tuple[Vector2, ...]:
         profile = tuple(
             (point[0], point[1])
             for point in fields.vectors("profile", PROFILE_POINT_LIMITS, PROFILE_COMPONENTS, POSITION_LIMITS)
         )
         area = signed_area(profile)
-        if abs(area) < max(GEOMETRY_EPSILON, area_noise(profile)):
+        if abs(area) < max(GEOMETRY_EPSILON, area_noise_within(profile, PLACED_POSITION_LIMIT)):
             raise PropParameterError(fields.child_path("profile"), "has no area")
         if area < 0.0:
             raise PropParameterError(fields.child_path("profile"), "must run counter-clockwise")
+        self._reject_repeats(profile, fields.child_path("profile"))
+        if self._repeats(profile[-1], profile[0]):
+            raise PropParameterError(f"{fields.child_path('profile')}[{len(profile) - 1}]", "repeats the first point")
         return profile
 
     @staticmethod

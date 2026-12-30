@@ -163,7 +163,7 @@ A fence or railing laid along a line: posts and spans of rails, one file each. E
 | `span_length` | number | Distance between two post centres. |
 | `post_height`, `post_radius` | number | The post, a cylinder. |
 | `post_segments`, `rail_segments` | integer | Optional sides of the post and the rails, 3 to 64, default 12. |
-| `rail_radius` | number | Radius of each rail tube. |
+| `rail_radius` | number | Radius of each rail tube. Too large for the bend of the rails is an error. |
 | `rail_heights` | list | 1 to 4 rail centre heights, rising by at least 2 × `rail_radius`; the lowest stays above the ground and the highest below `post_height`. |
 | `end_overlap` | number | How far a rail reaches past each post centre, at most 0.25 × `span_length`. |
 | `post_embed` | number | How far the post and its collision reach below the ground, so it does not hang over the downhill side of a slope. |

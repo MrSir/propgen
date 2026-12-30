@@ -25,7 +25,7 @@ src/propgen/
       shape.py                 Shape: positions, faces, smooth flags; placed()
       mesh.py                  Mesh (the assembled prop) and MeshAccumulator
     primitives/
-      box.py, cylinder.py, tube.py, extrusion.py, ring.py
+      box.py, cylinder.py, tube.py, tube_path.py, extrusion.py, ring.py
       primitive_factory.py     spec → Shape
     uv/
       box_projector.py         per-face box projection at UV_METRES_PER_UNIT

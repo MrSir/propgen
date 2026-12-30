@@ -1,7 +1,6 @@
-from propgen.constants import FENCE_POST, FENCE_POST_SLOT, FENCE_RAIL_PATH_SEGMENTS, FENCE_RAIL_SLOT
+from propgen.constants import FENCE_POST, FENCE_POST_SLOT, FENCE_RAIL_SLOT
 from propgen.services.builders.fence_parameters import FenceParameters
 from propgen.services.geometry.placement import Placement
-from propgen.services.geometry.vector_math import Vector3
 from propgen.services.params.prop_parameters import (
     BoxSpec,
     CollisionParameters,
@@ -40,20 +39,14 @@ class FenceBuilder:
 
     def _rail(self, height: float) -> PartParameters:
         fence = self._parameters
-        path = tuple(self._rail_point(height, index) for index in range(FENCE_RAIL_PATH_SEGMENTS + 1))
         return PartParameters(
-            primitive=TubeSpec(path=path, radius=fence.rail_radius, segments=fence.rail_segments, capped=True),
+            primitive=TubeSpec(
+                path=fence.rail_path(height), radius=fence.rail_radius, segments=fence.rail_segments, capped=True
+            ),
             placement=Placement(),
             slot=FENCE_RAIL_SLOT,
             turn_uv=True,
         )
-
-    def _rail_point(self, height: float, index: int) -> Vector3:
-        fence = self._parameters
-        along = index / FENCE_RAIL_PATH_SEGMENTS
-        bend = 4.0 * along * (1.0 - along)
-        overlap = fence.end_overlap * ((index == FENCE_RAIL_PATH_SEGMENTS) - (index == 0))
-        return (fence.span_length * along + overlap, fence.lean * bend, height - fence.sag * bend)
 
     def _span_collision(self) -> CollisionParameters:
         fence = self._parameters
