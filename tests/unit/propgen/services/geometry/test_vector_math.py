@@ -19,7 +19,15 @@ from propgen.services.geometry.vector_math import (
     signed_area,
     subtract,
 )
-from tests.constants import NON_FINITE_VALUES
+from tests.constants import (
+    COLLINEAR_DIRECTION,
+    COLLINEAR_LENGTHS,
+    COLLINEAR_ORIGINS,
+    COLLINEAR_PARAMETERS,
+    FACE_NORMAL_TOLERANCE,
+    NON_FINITE_VALUES,
+    SMALLEST_FACE_SIDE,
+)
 
 
 def test_add() -> None:
@@ -70,6 +78,30 @@ def test_polygon_normal(points: tuple[Vector3, ...], expected: Vector3) -> None:
 def test_polygon_normal_rejects_collinear_points() -> None:
     with pytest.raises(DegenerateVectorError):
         polygon_normal(((0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (2.0, 0.0, 0.0)))
+
+
+def test_polygon_normal_rejects_no_points_as_degenerate() -> None:
+    with pytest.raises(DegenerateVectorError):
+        polygon_normal(())
+
+
+@pytest.mark.parametrize("span", COLLINEAR_LENGTHS)
+@pytest.mark.parametrize("origin", COLLINEAR_ORIGINS)
+def test_polygon_normal_rejects_collinear_points_away_from_the_origin(origin: Vector3, span: float) -> None:
+    points = tuple(add(origin, scale(COLLINEAR_DIRECTION, span * along)) for along in COLLINEAR_PARAMETERS)
+
+    with pytest.raises(DegenerateVectorError):
+        polygon_normal(points)
+
+
+@pytest.mark.parametrize("origin", COLLINEAR_ORIGINS)
+def test_polygon_normal_of_the_smallest_face_away_from_the_origin(origin: Vector3) -> None:
+    side = SMALLEST_FACE_SIDE
+    corners = ((0.0, 0.0, 0.0), (side, 0.0, 0.0), (side, side, 0.0), (0.0, side, 0.0))
+
+    normal = polygon_normal(tuple(add(origin, corner) for corner in corners))
+
+    assert pytest.approx((0.0, 0.0, 1.0), abs=FACE_NORMAL_TOLERANCE) == normal
 
 
 @pytest.mark.parametrize(

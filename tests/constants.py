@@ -126,6 +126,17 @@ BOULDER_FIELDS = {
     "subdivisions": 1,
 }
 BOULDER_NAME = "TestBoulder"
+BOULDER_FEW_POINT_FIELDS = {
+    "seed": 301,
+    "flatness": 0.15,
+    "points": 12,
+    "cuts": 6,
+    "bevel": 0.04,
+    "noise": 0.02,
+    "subdivisions": 0,
+}
+BOULDER_SMALL_SIZES = (0.001, 0.0011, 0.01, 0.5, 1.0)
+BOULDER_FEW_POINT_SEEDS = (301, *range(20))
 BOULDER_LOD_RATIOS = [1.0, 0.5, 0.25]
 BOULDER_SEEDS = (1, 101, 202, 303, 9999)
 BOULDER_SIZES = (0.3, 1.0, 2.5)
@@ -265,3 +276,27 @@ ASSEMBLY_BAD_PIECE_FIELDS = (
     ("slot", 3, "slot"),
 )
 ASSEMBLY_BAD_SEGMENTS = (2, 65, 8.5, float("nan"), "12", 10**400)
+
+HUGE_WHOLE_NUMBERS = (10**400, -(10**400), 2 * 10**308)
+HUGE_WHOLE_NUMBER_DIGITS = (310, 401, 4300, 4301, 5001)
+HUGE_NUMBER_FIELDS = (
+    ("format_version", {"format_version": "HUGE"}),
+    ("lod_ratios[1]", {"lod_ratios": [1.0, "HUGE"]}),
+    ("parts[0].size[0]", {"parts": [{"primitive": "box", "slot": "Paint", "size": ["HUGE", 1.0, 1.0]}]}),
+)
+HUGE_NUMBER_PLACEHOLDER = '"HUGE"'
+
+SMALLEST_PRIMITIVES = (
+    {"primitive": "box", "size": [0.001, 0.001, 0.001]},
+    {"primitive": "cylinder", "radius": 0.001, "height": 0.001},
+    {"primitive": "tube", "radius": 0.001, "path": [[0.0, 0.0, 0.0], [0.0, 0.0, 0.001]]},
+    {"primitive": "extrusion", "depth": 0.001, "profile": [[0.0, 0.0], [0.001, 0.0], [0.001, 0.001], [0.0, 0.001]]},
+)
+SMALLEST_PRIMITIVE_ORIGINS = ((0.0, 0.0, 0.0), (10.0, -10.0, 5.0), (1000.0, 1000.0, -1000.0))
+
+COLLINEAR_PARAMETERS = (0.0, 0.3, 1.0)
+COLLINEAR_DIRECTION = (0.3, -0.7, 0.55)
+COLLINEAR_ORIGINS = ((0.0, 0.0, 0.0), (10.1, -7.3, 3.7), (100.1, -73.3, 37.7), (999.1, -730.3, 377.7))
+COLLINEAR_LENGTHS = (0.001, 0.002, 0.01, 0.5, 1.0, 10.0)
+SMALLEST_FACE_SIDE = 0.001
+FACE_NORMAL_TOLERANCE = 1e-6

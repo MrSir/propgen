@@ -21,7 +21,15 @@ from propgen.services.params.prop_parameters import (
     PropShapes,
     TubeSpec,
 )
-from tests.constants import PARAMETER_FILE_NAME, PROP_NAME, SLOT_NAME
+from tests.constants import (
+    HUGE_NUMBER_FIELDS,
+    HUGE_NUMBER_PLACEHOLDER,
+    HUGE_WHOLE_NUMBER_DIGITS,
+    HUGE_WHOLE_NUMBERS,
+    PARAMETER_FILE_NAME,
+    PROP_NAME,
+    SLOT_NAME,
+)
 from tests.helpers import prop_data
 
 BOX_PART = {"primitive": "box", "slot": SLOT_NAME, "size": [1.0, 1.0, 1.0]}
@@ -239,3 +247,32 @@ def test_read_file_names_the_file_in_its_errors(tmp_path: Path, reader: PropPara
 
     assert f"{path}: name: must not be empty" == str(raised.value)
     assert isinstance(raised.value.__cause__, PropParameterError)
+
+
+@pytest.mark.parametrize("value", HUGE_WHOLE_NUMBERS, ids=["huge", "huge_negative", "just_over_a_float"])
+@pytest.mark.parametrize(("field", "overrides"), HUGE_NUMBER_FIELDS)
+def test_read_rejects_a_whole_number_too_big_for_a_float(
+    field: str, overrides: dict[str, Any], value: int, reader: PropParameterReader
+) -> None:
+    text = json.dumps(overrides).replace(HUGE_NUMBER_PLACEHOLDER, str(value))
+
+    with pytest.raises(PropParameterError) as raised:
+        read(reader, **json.loads(text))
+
+    assert field == raised.value.field_path
+
+
+@pytest.mark.parametrize("sign", ["", "-"], ids=["positive", "negative"])
+@pytest.mark.parametrize("digits", HUGE_WHOLE_NUMBER_DIGITS)
+@pytest.mark.parametrize(("field", "overrides"), HUGE_NUMBER_FIELDS)
+def test_read_file_rejects_a_huge_whole_number_by_file_and_field(
+    field: str, overrides: dict[str, Any], digits: int, sign: str, tmp_path: Path, reader: PropParameterReader
+) -> None:
+    path = tmp_path / PARAMETER_FILE_NAME
+    text = json.dumps(prop_data(**overrides)).replace(HUGE_NUMBER_PLACEHOLDER, sign + "9" * digits)
+    path.write_text(text, encoding="utf-8")
+
+    with pytest.raises(PropParameterError) as raised:
+        reader.read_file(path)
+
+    assert f"{path}: {field}" == raised.value.field_path
