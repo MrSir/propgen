@@ -8,6 +8,9 @@ from propgen.constants import BOULDER_SLOT
 from propgen.services.build.build_request import BuildRequest
 from tests.blender.fbx_snapshot import FbxSnapshotTaker
 from tests.constants import (
+    ASSEMBLY_NAME,
+    ASSEMBLY_TWO_PIECE_HIGH,
+    ASSEMBLY_TWO_PIECE_LOW,
     BLENDER_SIZE_TOLERANCE,
     BOOM_GATE_PIECE_SUMMARIES,
     BOULDER_FIELDS,
@@ -172,3 +175,19 @@ def test_run_writes_a_boulder_with_its_lods_and_a_convex_hull(
     assert () == meshes[0][f"UCX_{BOULDER_NAME}_00"].slots
     assert meshes[0][f"UCX_{BOULDER_NAME}_00"].triangle_count > 0
     assert pytest.approx(BOULDER_FIELDS["size"], abs=BLENDER_SIZE_TOLERANCE) == max(meshes[0][BOULDER_NAME].dimensions)
+
+
+def test_run_writes_an_assembly_with_its_bounds_slots_and_no_collision(
+    built_assembly: tuple[BuildRequest, list[Path]],
+    snapshots: FbxSnapshotTaker,
+) -> None:
+    request, written = built_assembly
+    assert [request.lod_path(ASSEMBLY_NAME, 0)] == written
+
+    meshes = snapshots.meshes(written[0])
+
+    assert [ASSEMBLY_NAME] == sorted(meshes)
+    assert ("Paint", "Rust") == meshes[ASSEMBLY_NAME].slots
+    size = tuple(high - low for low, high in zip(ASSEMBLY_TWO_PIECE_LOW, ASSEMBLY_TWO_PIECE_HIGH, strict=True))
+    assert pytest.approx(size, abs=BLENDER_SIZE_TOLERANCE) == meshes[ASSEMBLY_NAME].dimensions
+    assert all(max(span) <= 1.0 + BLENDER_SIZE_TOLERANCE for span in meshes[ASSEMBLY_NAME].uv_spans)

@@ -77,13 +77,13 @@ A collision shape has no `slot`.
 | `segments` | whole number | 12 | segments | Corners round each ring. |
 | `capped` | `true` / `false` | `true` | | Close both ends with flat caps. |
 
-A path that turns straight back on itself (180°) cannot be ringed and fails with a degenerate-vector error.
+A path that turns back on itself by about 169° or more fails with `turns back too sharply for a tube`. A radius so large that the tube would fold into itself at a bend fails with `is too large for the bends of the path`.
 
 ### `extrusion`
 
 | Field | Type | Default | Limits | Meaning |
 |---|---|---|---|---|
-| `profile` | list of `[x, y]` | required | 3 to 256 points, each position | A closed outline in local XY, counter-clockwise seen from +Z, with an area. The last point joins the first. |
+| `profile` | list of `[x, y]` | required | 3 to 256 points, each position | A closed outline in local XY, counter-clockwise seen from +Z, with an area. The last point joins the first. No two neighbouring points closer than 1 mm, the last and first included. |
 | `depth` | number | required | size | Length along local +Z from 0. |
 
 A clockwise profile fails with `must run counter-clockwise`; reverse the point order. A profile that crosses itself is not caught, and gives inside-out faces.
@@ -92,7 +92,7 @@ A clockwise profile fails with `must run counter-clockwise`; reverse the point o
 
 | Field | Type | Default | Limits |
 |---|---|---|---|
-| `type` | string | required | `boom_gate`, `sign`, `cut_face` or `fence` |
+| `type` | string | required | `boom_gate`, `sign`, `fence`, `boulder` or `assembly` |
 | the builder's fields | | | see [Builders](Builders#boom_gate) |
 
 ## Generic constants

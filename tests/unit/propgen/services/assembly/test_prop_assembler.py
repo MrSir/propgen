@@ -6,6 +6,7 @@ from propgen.services.geometry.placement import Placement
 from propgen.services.mesh.shape import Shape
 from propgen.services.params.prop_parameters import BoxSpec, CollisionParameters, PartParameters, PropParameters
 from propgen.services.primitives.primitive_factory import PrimitiveFactory
+from propgen.services.uv.bounded_projector import BoundedProjector
 from propgen.services.uv.box_projector import BoxProjector
 from propgen.services.uv.fit_projector import FitProjector
 from tests.constants import OTHER_SLOT_NAME, PROP_NAME, SLOT_NAME
@@ -36,7 +37,9 @@ def test_mesh_places_each_part_before_projecting(mocker: pytest_mock.MockerFixtu
     projector = mocker.MagicMock(spec=BoxProjector)
     projector.project.return_value = UVS
 
-    mesh = PropAssembler(factory, projector, mocker.MagicMock(spec=FitProjector)).mesh(parameters())
+    mesh = PropAssembler(
+        factory, projector, mocker.MagicMock(spec=FitProjector), mocker.MagicMock(spec=BoundedProjector)
+    ).mesh(parameters())
 
     assert [
         mocker.call(BoxSpec((1.0, 1.0, 1.0))),
@@ -55,7 +58,7 @@ def test_collision_places_each_shape(mocker: pytest_mock.MockerFixture) -> None:
     projector = mocker.MagicMock(spec=BoxProjector)
 
     assert (TRIANGLE.placed(SHIFT),) == PropAssembler(
-        factory, projector, mocker.MagicMock(spec=FitProjector)
+        factory, projector, mocker.MagicMock(spec=FitProjector), mocker.MagicMock(spec=BoundedProjector)
     ).collision(parameters())
 
     factory.shape.assert_called_once_with(BoxSpec((3.0, 3.0, 3.0)))
@@ -68,11 +71,17 @@ def test_create_prop_assembler(mocker: pytest_mock.MockerFixture) -> None:
     create_projector = mocker.patch("propgen.services.assembly.prop_assembler.create_box_projector")
     fit_projector_class = mocker.patch("propgen.services.assembly.prop_assembler.FitProjector")
 
+    bounded_projector_class = mocker.patch("propgen.services.assembly.prop_assembler.BoundedProjector")
+
     assert assembler_class.return_value == create_prop_assembler()
 
     assembler_class.assert_called_once_with(
-        factory_class.return_value, create_projector.return_value, fit_projector_class.return_value
+        factory_class.return_value,
+        create_projector.return_value,
+        fit_projector_class.return_value,
+        bounded_projector_class.return_value,
     )
+    bounded_projector_class.assert_called_once_with(create_projector.return_value)
 
 
 def test_mesh_projects_a_fit_uv_part_with_the_fit_projector(mocker: pytest_mock.MockerFixture) -> None:
@@ -85,7 +94,9 @@ def test_mesh_projects_a_fit_uv_part_with_the_fit_projector(mocker: pytest_mock.
     fitted = PartParameters(BoxSpec((1.0, 1.0, 1.0)), SHIFT, SLOT_NAME, fit_uv=True)
     plain = PartParameters(BoxSpec((2.0, 2.0, 2.0)), Placement(), OTHER_SLOT_NAME)
 
-    mesh = PropAssembler(factory, projector, fit_projector).mesh(PropParameters(PROP_NAME, (1.0,), (fitted, plain), ()))
+    mesh = PropAssembler(factory, projector, fit_projector, mocker.MagicMock(spec=BoundedProjector)).mesh(
+        PropParameters(PROP_NAME, (1.0,), (fitted, plain), ())
+    )
 
     fit_projector.project.assert_called_once_with(TRIANGLE.placed(SHIFT))
     projector.project.assert_called_once_with(TRIANGLE)
@@ -107,8 +118,30 @@ def test_mesh_turns_the_uvs_of_a_turn_uv_part_only(
     turning = PartParameters(BoxSpec((1.0, 1.0, 1.0)), SHIFT, SLOT_NAME, fit_uv=fit_uv, turn_uv=True)
     plain = PartParameters(BoxSpec((2.0, 2.0, 2.0)), Placement(), OTHER_SLOT_NAME)
 
-    mesh = PropAssembler(factory, projector, fit_projector).mesh(
+    mesh = PropAssembler(factory, projector, fit_projector, mocker.MagicMock(spec=BoundedProjector)).mesh(
         PropParameters(PROP_NAME, (1.0,), (turning, plain), ())
     )
 
     assert turned + UVS == mesh.face_uvs
+
+
+@pytest.mark.parametrize("fit_uv", [False, True])
+def test_mesh_projects_a_bounded_uv_part_with_the_bounded_projector_unless_it_is_fitted(
+    fit_uv: bool, mocker: pytest_mock.MockerFixture
+) -> None:
+    factory = mocker.MagicMock(spec=PrimitiveFactory)
+    factory.shape.return_value = TRIANGLE
+    projector = mocker.MagicMock(spec=BoxProjector)
+    fit_projector = mocker.MagicMock(spec=FitProjector)
+    fit_projector.project.return_value = FIT_UVS
+    bounded_projector = mocker.MagicMock(spec=BoundedProjector)
+    bounded_projector.project.return_value = UVS
+    part = PartParameters(BoxSpec((1.0, 1.0, 1.0)), SHIFT, SLOT_NAME, fit_uv=fit_uv, bounded_uv=True)
+
+    mesh = PropAssembler(factory, projector, fit_projector, bounded_projector).mesh(
+        PropParameters(PROP_NAME, (1.0,), (part,), ())
+    )
+
+    assert (FIT_UVS if fit_uv else UVS) == mesh.face_uvs
+    assert (0 if fit_uv else 1) == bounded_projector.project.call_count
+    projector.project.assert_not_called()

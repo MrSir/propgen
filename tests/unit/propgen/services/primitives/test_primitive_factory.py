@@ -12,13 +12,13 @@ from propgen.services.params.prop_parameters import (
 from propgen.services.primitives.primitive_factory import PrimitiveFactory
 from tests.constants import (
     BOX_SIZE,
-    CUT_FACE_MESH_FACES,
-    CUT_FACE_MESH_POSITIONS,
     CYLINDER_HEIGHT,
     CYLINDER_RADIUS,
     CYLINDER_SEGMENTS,
     EXTRUSION_DEPTH,
     EXTRUSION_PROFILE,
+    QUAD_MESH_FACES,
+    QUAD_MESH_POSITIONS,
     TUBE_PATH,
     TUBE_RADIUS,
     TUBE_SEGMENTS,
@@ -58,11 +58,15 @@ def test_shape(
 
 
 def test_shape_of_a_mesh_spec_keeps_its_positions_and_faces_flat() -> None:
-    shape = PrimitiveFactory().shape(MeshSpec(CUT_FACE_MESH_POSITIONS, CUT_FACE_MESH_FACES))
+    shape = PrimitiveFactory().shape(MeshSpec(QUAD_MESH_POSITIONS, QUAD_MESH_FACES))
 
-    assert CUT_FACE_MESH_POSITIONS == shape.positions
-    assert CUT_FACE_MESH_FACES == shape.faces
+    assert QUAD_MESH_POSITIONS == shape.positions
+    assert QUAD_MESH_FACES == shape.faces
     assert (False,) == shape.smooth
+
+
+def test_shape_keeps_the_smooth_flags_of_a_mesh_spec() -> None:
+    assert (True,) == PrimitiveFactory().shape(MeshSpec(QUAD_MESH_POSITIONS, QUAD_MESH_FACES, (True,))).smooth
 
 
 def test_shape_rejects_an_unknown_spec() -> None:

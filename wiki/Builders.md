@@ -26,9 +26,9 @@ A builder makes a prop's `parts` and `collision` from a few sizes, so a prop tha
 |---|---|
 | `boom_gate` | A road barrier in three pieces: housing, arm and rest post. |
 | `sign` | A sign in four pieces: a bent rectangular board, a flat triangular board, a single post and a double post. |
-| `cut_face` | A quarry rock face in three pieces: straight, inside corner and outside corner. |
 | `fence` | A fence or railing in two pieces: a post and a span of rails. |
 | `boulder` | An angular blasted-rock boulder with a convex hull for collision. |
+| `assembly` | Any prop joined from listed boxes and cylinders, without collision. |
 
 The builder's proportions that are not fields (footing margin, cap overhang, hub radius and so on) are generic constants in `src/propgen/constants.py`, named `BOOM_GATE_*`.
 
@@ -49,26 +49,6 @@ A road sign on a post. Four meshes, one file each, all with the same sizes and a
 | `post_spacing` | number | size, at least 2 × `post_radius` for `post_double` | Distance between the two posts' centres. |
 
 Collision is one box per board and one cylinder per post.
-
-## `cut_face`
-
-A quarry rock face, one bench high, to tile side by side. One mesh per file, slot `Rock`, origin at the wall's base centre, front facing -Y. The surface is a displaced grid with horizontal bedding ledges, vertical drill half-pipes, leaning faces and smooth fracture noise, all seeded: the same seed gives the same mesh. Bed ledges only step back going up, so none overhangs. Side walls and a top cap run `skirt_depth` behind the back plane into the wall it hides; there is no back or bottom. Left and right edges are ragged and reach `edge_margin` past `width / 2` so neighbours overlap. Collision is a row of boxes about `collision_width` long, as deep as the face's mean relief.
-
-| Field | Type | Meaning |
-|---|---|---|
-| `type` | string | `cut_face` |
-| `piece` | string | `straight`, `in_corner` or `out_corner` |
-| `seed` | integer | 0 to 2147483647 |
-| `width`, `height` | number | Size in metres; `height` is exact. |
-| `depth` | number | Greatest relief of the face from its back plane. |
-| `edge_margin` | number | 0.1 to 10 m of overlap on each side. |
-| `lean` | number | -0.5 to 0.5; positive leans the face back with height. |
-| `bedding_spacing` | number | Bed height, at most `height`. |
-| `drill_spacing` | number | Distance between drill lines. |
-| `fracture` | number | 0 to 2; strength of bed steps and noise. |
-| `corner_degrees` | number | 10 to 120; the bend of a corner piece, ignored for `straight`. |
-| `collision_width` | number | Length of one collision box. |
-| `skirt_depth` | number | How far the side walls and top cap reach behind the back plane. |
 
 ## `boom_gate`
 
@@ -183,7 +163,7 @@ A fence or railing laid along a line: posts and spans of rails, one file each. E
 | `span_length` | number | Distance between two post centres. |
 | `post_height`, `post_radius` | number | The post, a cylinder. |
 | `post_segments`, `rail_segments` | integer | Optional sides of the post and the rails, 3 to 64, default 12. |
-| `rail_radius` | number | Radius of each rail tube. |
+| `rail_radius` | number | Radius of each rail tube. Too large for the bend of the rails is an error. |
 | `rail_heights` | list | 1 to 4 rail centre heights, rising by at least 2 × `rail_radius`; the lowest stays above the ground and the highest below `post_height`. |
 | `end_overlap` | number | How far a rail reaches past each post centre, at most 0.25 × `span_length`. |
 | `post_embed` | number | How far the post and its collision reach below the ground, so it does not hang over the downhill side of a slope. |
@@ -233,3 +213,26 @@ One seeded rock per file: the convex hull of random points, cut by random planes
 | `subdivisions` | 0–3 | Each level makes four triangles of one |
 
 The mesh is closed, has the slot `Rock` and its origin at the centre of its base. Its one collision shape is the convex hull after the cuts and before the chamfer and noise. A builder is the only way to get a hull as collision: a hand-written `collision` list stays `box` and `cylinder`.
+
+## `assembly`
+
+Joins the boxes and cylinders in `pieces` into one mesh, for props such as benches, shelves and tools. Pieces may overlap. There is no collision.
+
+| Field | Type | Limits | Meaning |
+|---|---|---|---|
+| `type` | string | `assembly` | |
+| `pieces` | list | 1–200 | The pieces below. |
+
+Each piece:
+
+| Field | Type | Limits | Meaning |
+|---|---|---|---|
+| `shape` | string | `box` or `cylinder` | |
+| `size` | `[x, y, z]` | 0.002–5 m each | A cylinder stands along Z and is round: x = y is its diameter, z its length. |
+| `position` | `[x, y, z]` | ±1000 m | The piece's centre. Default zero. |
+| `rotation_degrees` | `[x, y, z]` | ±360 | Applied X, then Y, then Z, about the centre. Default zero. |
+| `bevel` | number | 0 to half the smallest size | Chamfer on every edge of a box, or both rims of a cylinder. Default 0. |
+| `segments` | integer | 3–64 | Cylinders only. Default 12. |
+| `slot` | string | | Material slot name. |
+
+Every piece is a closed mesh with outward normals. Sizes closer than 0.1 mm to a degenerate shape snap to it. UVs stay inside 0–1: each face starts at 0 at 1 UV unit = 1 m, and a face longer than 1 m is scaled down evenly to fit.

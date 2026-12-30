@@ -24,5 +24,5 @@ class PrimitiveFactory:
         if isinstance(spec, ExtrusionSpec):
             return ExtrusionPrimitive(spec.profile, spec.depth).shape()
         if isinstance(spec, MeshSpec):
-            return Shape(spec.positions, spec.faces, tuple(False for _ in spec.faces))
+            return Shape(spec.positions, spec.faces, spec.smooth or tuple(False for _ in spec.faces))
         raise TypeError(f"unknown primitive {spec!r}")

@@ -28,8 +28,8 @@ Every part and collision shape may add `origin` `[x, y, z]` and `rotation_degree
 |---|---|---|
 | `box` | `size` `[x, y, z]` | Centred on the origin. |
 | `cylinder` | `radius`, `height`, `segments` (3–64, default 12) | Base at the origin, along +Z; smooth sides, flat caps. |
-| `tube` | `path` (2–256 points), `radius`, `segments`, `capped` (default `true`) | A ring at every path point; no two neighbouring points the same, no 180° turn back. |
-| `extrusion` | `profile` (3–256 `[x, y]` points, counter-clockwise), `depth` | Profile in XY, extruded along +Z from 0 to `depth`. |
+| `tube` | `path` (2–256 points), `radius`, `segments`, `capped` (default `true`) | A ring at every path point; no two neighbouring points closer than 1 mm, no turn back of about 169° or more, and no radius so large that the tube folds at a bend. |
+| `extrusion` | `profile` (3–256 `[x, y]` points, counter-clockwise, neighbours at least 1 mm apart, first point not repeated at the end), `depth` | Profile in XY, extruded along +Z from 0 to `depth`. |
 
 `slot` names a material slot. Parts with the same slot share it; the slot names become the FBX material names, which the importing engine maps to its own materials.
 
@@ -37,7 +37,9 @@ UVs are box-projected in world space after placement at 1 UV unit = 1 m, so a ma
 
 ## Builders
 
-A builder makes `parts` and `collision` from a few sizes. Run `report` to see what it made. Its slot names are fixed by the builder.
+A builder makes `parts` and `collision` from a few sizes. Run `report` to see what it made. Its slot names are fixed by the builder, except `assembly`'s.
+
+`assembly`: 1–200 boxes and cylinders listed in `pieces`, for furniture and tools. Each piece has `shape` (`box` or `cylinder`), `size` `[x, y, z]` (0.002–5 m; a cylinder is round, so x = y is its diameter and z its length), `slot`, and optionally `position` and `rotation_degrees` (of the piece's centre, default zero), `bevel` (chamfer width, 0 to half the smallest size, default 0) and, for a cylinder, `segments`. Every piece is a closed mesh and may overlap others. No collision. UVs stay inside 0–1: each face starts at 0, at 1 UV unit = 1 m, and a face longer than 1 m is scaled down evenly to fit.
 
 `sign`: one file per piece, all with the same sizes. Fields: `piece` (`board_rectangle`, `board_triangle`, `post_single`, `post_double`), `board_width`, `board_height`, `board_thickness`, `board_bend` (≤ 0.25 × `board_width`), `post_height`, `post_radius`, `post_spacing` (≥ 2 × `post_radius` for the double post). Boards have the slot `Face` with `fit_uv`, origin bottom centre, front facing -Y; posts have the slot `Post`.
 
@@ -48,8 +50,6 @@ A builder makes `parts` and `collision` from a few sizes. Run `report` to see wh
 | `housing` | ground under the cabinet | `Footing`, `Housing`, `Mechanism` |
 | `arm` | the pivot; the arm runs along +X for `arm_length`, raised by −90° about Y | `BandRed`, `BandWhite` |
 | `rest_post` | ground under the arm's centre line | `Footing`, `Post` |
-
-`cut_face`: one file per piece. Fields: `piece` (`straight`, `in_corner`, `out_corner`), `seed`, `width`, `height`, `depth`, `edge_margin`, `lean`, `bedding_spacing`, `drill_spacing`, `fracture`, `corner_degrees`, `collision_width`. One slot `Rock`; an open displaced face with ragged edges `edge_margin` wide, collision as boxes along the wall. Details in the wiki's `Builders` page.
 
 `boulder`: one angular rock per file. Fields: `seed`, `size` (the longest extent, m), `flatness` (0–0.7, how much lower than wide), `points` (8–32 random points whose convex hull is the start shape), `cuts` (0–12 random plane cuts), `bevel` (0–0.05 of `size`, edge chamfer), `noise` (0–0.08 of `size`, in-or-out move of points inside a facet), `subdivisions` (0–3). One slot `Rock`, origin at the base centre, one convex hull collision taken before bevel and noise.
 
@@ -64,7 +64,7 @@ From another folder (a game repo holding propgen as a submodule) use `poetry -P 
 - `report <prop.json>`: vertex, triangle and per-slot counts, approximate LOD triangles, bounds and collision count, without Blender. Check a new file here first.
 - `build --params <prop.json> --out <folder> [--blender <exe>]`: writes `<name>_LOD0.fbx` (mesh plus `UCX_<name>_NN`) and `<name>_LOD<n>.fbx` for each further ratio into the folder. `--blender` falls back to `BLENDER_PATH`.
 
-Errors print `error: <field path>: <problem>` and exit with 1.
+Errors print `error: <file>: <field path>: <problem>` and exit with 1.
 
 ## Changing propgen
 

@@ -1,4 +1,6 @@
 import json
+import math
+import random
 from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock
@@ -9,6 +11,7 @@ import pytest_mock
 from propgen.constants import DEFAULT_SEGMENTS
 from propgen.services.builders.builder_reader import BuilderReader
 from propgen.services.geometry.placement import Placement
+from propgen.services.geometry.vector_math import Vector3
 from propgen.services.params.field_reader import PropParameterError
 from propgen.services.params.prop_parameter_reader import PropParameterReader
 from propgen.services.params.prop_parameters import (
@@ -21,8 +24,29 @@ from propgen.services.params.prop_parameters import (
     PropShapes,
     TubeSpec,
 )
-from tests.constants import PARAMETER_FILE_NAME, PROP_NAME, SLOT_NAME
-from tests.helpers import prop_data
+from tests.constants import (
+    ACCEPTED_TUBE_IDS,
+    ACCEPTED_TUBES,
+    DOUBLED_BACK_PATHS,
+    FAR_SMALLEST_PROFILE,
+    FLAT_PROFILE_CORNER,
+    FLAT_PROFILE_LENGTHS,
+    FLAT_PROFILE_POINTS,
+    FLAT_PROFILE_SEEDS,
+    FOLDED_TUBES,
+    HUGE_NUMBER_FIELDS,
+    HUGE_NUMBER_PLACEHOLDER,
+    HUGE_WHOLE_NUMBER_DIGITS,
+    HUGE_WHOLE_NUMBERS,
+    NEARLY_CLOSED_CORNER_PROFILE,
+    PARAMETER_FILE_NAME,
+    PROP_NAME,
+    REJECTED_TURN_DEGREES,
+    REPEATED_POINT_PROFILES,
+    SLOT_NAME,
+    SMALLEST_TUBE_RADIUS,
+)
+from tests.helpers import prop_data, tube_part, turned_path
 
 BOX_PART = {"primitive": "box", "slot": SLOT_NAME, "size": [1.0, 1.0, 1.0]}
 
@@ -228,3 +252,122 @@ def test_read_rejects_a_bad_builder_without_parts(
 
     with pytest.raises(PropParameterError, match=problem):
         reader.read(data)
+
+
+def test_read_file_names_the_file_in_its_errors(tmp_path: Path, reader: PropParameterReader) -> None:
+    path = tmp_path / PARAMETER_FILE_NAME
+    path.write_text(json.dumps(prop_data(name="")), encoding="utf-8")
+
+    with pytest.raises(PropParameterError) as raised:
+        reader.read_file(path)
+
+    assert f"{path}: name: must not be empty" == str(raised.value)
+    assert isinstance(raised.value.__cause__, PropParameterError)
+
+
+@pytest.mark.parametrize("value", HUGE_WHOLE_NUMBERS, ids=["huge", "huge_negative", "just_over_a_float"])
+@pytest.mark.parametrize(("field", "overrides"), HUGE_NUMBER_FIELDS)
+def test_read_rejects_a_whole_number_too_big_for_a_float(
+    field: str, overrides: dict[str, Any], value: int, reader: PropParameterReader
+) -> None:
+    text = json.dumps(overrides).replace(HUGE_NUMBER_PLACEHOLDER, str(value))
+
+    with pytest.raises(PropParameterError) as raised:
+        read(reader, **json.loads(text))
+
+    assert field == raised.value.field_path
+
+
+@pytest.mark.parametrize("sign", ["", "-"], ids=["positive", "negative"])
+@pytest.mark.parametrize("digits", HUGE_WHOLE_NUMBER_DIGITS)
+@pytest.mark.parametrize(("field", "overrides"), HUGE_NUMBER_FIELDS)
+def test_read_file_rejects_a_huge_whole_number_by_file_and_field(
+    field: str, overrides: dict[str, Any], digits: int, sign: str, tmp_path: Path, reader: PropParameterReader
+) -> None:
+    path = tmp_path / PARAMETER_FILE_NAME
+    text = json.dumps(prop_data(**overrides)).replace(HUGE_NUMBER_PLACEHOLDER, sign + "9" * digits)
+    path.write_text(text, encoding="utf-8")
+
+    with pytest.raises(PropParameterError) as raised:
+        reader.read_file(path)
+
+    assert f"{path}: {field}" == raised.value.field_path
+
+
+@pytest.mark.parametrize("length", FLAT_PROFILE_LENGTHS)
+@pytest.mark.parametrize("seed", FLAT_PROFILE_SEEDS)
+def test_read_calls_a_flat_profile_far_from_the_origin_flat(
+    seed: int, length: float, reader: PropParameterReader
+) -> None:
+    chance = random.Random(seed)
+    angle = chance.uniform(0.0, math.tau)
+    distances = [length * chance.random() for _ in range(FLAT_PROFILE_POINTS)]
+    profile = [
+        [FLAT_PROFILE_CORNER + along * math.cos(angle), FLAT_PROFILE_CORNER + along * math.sin(angle)]
+        for along in distances
+    ]
+    part = {"primitive": "extrusion", "slot": SLOT_NAME, "profile": profile, "depth": 1.0}
+
+    rejects(reader, r"parts\[0\].profile: has no area", parts=[part])
+
+
+@pytest.mark.parametrize("profile", REPEATED_POINT_PROFILES, ids=["middle", "closing", "nearly", "far"])
+def test_read_rejects_a_profile_that_repeats_a_point(profile: list[list[float]], reader: PropParameterReader) -> None:
+    part = {"primitive": "extrusion", "slot": SLOT_NAME, "profile": profile, "depth": 1.0}
+
+    rejects(reader, r"^parts\[0\].profile", parts=[part])
+
+
+@pytest.mark.parametrize("path", DOUBLED_BACK_PATHS, ids=["exactly", "nearly", "at_the_end"])
+def test_read_rejects_a_tube_path_that_doubles_back(path: list[list[float]], reader: PropParameterReader) -> None:
+    part = {"primitive": "tube", "slot": SLOT_NAME, "path": path, "radius": 0.05}
+
+    rejects(reader, r"^parts\[0\].path", parts=[part])
+
+
+@pytest.mark.parametrize("degrees", REJECTED_TURN_DEGREES)
+def test_read_names_the_path_point_that_turns_back(degrees: float, reader: PropParameterReader) -> None:
+    part = tube_part(turned_path(degrees), SMALLEST_TUBE_RADIUS, DEFAULT_SEGMENTS)
+
+    rejects(reader, r"^parts\[0\].path\[1\]: turns back too sharply for a tube$", parts=[part])
+
+
+@pytest.mark.parametrize(("path", "radius", "segments"), FOLDED_TUBES, ids=["short_edge", "inward_side"])
+def test_read_rejects_a_radius_that_folds_the_tube(
+    path: tuple[Vector3, ...], radius: float, segments: int, reader: PropParameterReader
+) -> None:
+    part = tube_part(path, radius, segments)
+
+    rejects(reader, r"^parts\[0\].radius: is too large for the bends of the path$", parts=[part])
+
+
+@pytest.mark.parametrize(("path", "radius", "segments"), ACCEPTED_TUBES, ids=ACCEPTED_TUBE_IDS)
+def test_read_accepts_a_bent_tube(
+    path: tuple[Vector3, ...], radius: float, segments: int, reader: PropParameterReader
+) -> None:
+    part = tube_part(path, radius, segments)
+
+    assert TubeSpec(path, radius, segments, True) == read(reader, parts=[part]).parts[0].primitive
+
+
+@pytest.mark.parametrize(
+    ("profile", "problem"),
+    [
+        (NEARLY_CLOSED_CORNER_PROFILE, r"\[2\]: repeats the point before it"),
+        (((0.0, 0.0), (1.0, 0.0), (1.0, 0.0009), (0.0, 1.0)), r"\[2\]: repeats the point before it"),
+        (((0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 0.0009)), r"\[3\]: repeats the first point"),
+    ],
+)
+def test_read_names_the_profile_point_that_repeats(
+    profile: tuple[tuple[float, float], ...], problem: str, reader: PropParameterReader
+) -> None:
+    part = {"primitive": "extrusion", "slot": SLOT_NAME, "profile": [list(point) for point in profile], "depth": 1.0}
+
+    rejects(reader, r"^parts\[0\].profile" + problem, parts=[part])
+
+
+def test_read_accepts_the_smallest_square_profile_at_the_position_limit(reader: PropParameterReader) -> None:
+    profile = [list(point) for point in FAR_SMALLEST_PROFILE]
+    part = {"primitive": "extrusion", "slot": SLOT_NAME, "profile": profile, "depth": 1.0}
+
+    assert ExtrusionSpec(FAR_SMALLEST_PROFILE, 1.0) == read(reader, parts=[part]).parts[0].primitive

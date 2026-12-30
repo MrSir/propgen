@@ -1,4 +1,5 @@
 import math
+import sys
 from typing import Any, TypeAlias
 
 Limits: TypeAlias = tuple[float, float]
@@ -8,6 +9,10 @@ class PropParameterError(ValueError):
     def __init__(self, field_path: str, problem: str) -> None:
         super().__init__(f"{field_path}: {problem}")
         self.field_path = field_path
+        self.problem = problem
+
+    def in_file(self, file_path: str) -> "PropParameterError":
+        return PropParameterError(f"{file_path}: {self.field_path}", self.problem)
 
 
 class FieldReader:
@@ -118,6 +123,8 @@ class FieldReader:
     def _checked(path: str, value: Any, limits: Limits) -> float:
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise PropParameterError(path, "must be a number")
+        if isinstance(value, int) and abs(value) > sys.float_info.max:
+            raise PropParameterError(path, "is too large for a number")
         if not math.isfinite(value):
             raise PropParameterError(path, f"must be finite, is {value}")
         if not limits[0] <= value <= limits[1]:

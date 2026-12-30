@@ -4,6 +4,7 @@ import pytest
 
 from propgen.services.builders.fence_parameter_reader import FenceParameterReader
 from propgen.services.params.field_reader import FieldReader, PropParameterError
+from tests.constants import FOLDED_RAIL_FIELDS
 from tests.helpers import fence_fields, fence_parameters
 
 
@@ -68,6 +69,7 @@ def test_read_defaults_the_segments(key: str) -> None:
         ({"rail_heights": [1.0, 0.5]}, "builder.rail_heights: must rise by at least twice rail_radius"),
         ({"rail_heights": [0.06, 1.0]}, "builder.rail_heights: the lowest rail must stay above the ground"),
         ({"rail_heights": [0.5, 1.17]}, "builder.rail_heights: the top rail must not reach above post_height"),
+        (FOLDED_RAIL_FIELDS, "builder.rail_radius: is too large for the bend of the rails"),
     ],
 )
 def test_read_rejects(overrides: dict[str, Any], problem: str) -> None:
@@ -81,3 +83,9 @@ def test_read_rejects_a_missing_field() -> None:
 
     with pytest.raises(PropParameterError, match="builder.post_embed: missing"):
         FenceParameterReader().read(FieldReader(fields, "builder"))
+
+
+def test_read_accepts_a_straight_rail_of_any_radius() -> None:
+    overrides = {**FOLDED_RAIL_FIELDS, "sag": 0.0}
+
+    assert fence_parameters(**overrides) == read(**overrides)

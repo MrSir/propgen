@@ -23,7 +23,7 @@ Mesh  (vertices, faces, slots, UVs, smooth flags)          ── propgen report
 
 ## 1. Read and check
 
-`PropParameterReader` reads the JSON and checks it completely before anything is built: unknown fields, the format version, the name, LOD ratios, every primitive's fields and limits, path points that repeat, and profiles that are clockwise or have no area. The first problem stops the read with a `PropParameterError` naming the field's path, such as `parts[3].profile`.
+`PropParameterReader` reads the JSON and checks it completely before anything is built: unknown fields, the format version, the name, LOD ratios, every primitive's fields and limits, path and profile points that repeat, paths that turn back or fold the tube, and profiles that are clockwise or have no area. The first problem stops the read with a `PropParameterError` naming the field's path, such as `parts[3].profile`.
 
 If the file has a `builder`, the `BuilderReader` reads its fields, checks them and runs the builder, which returns the parts and collision shapes a hand-written file would have listed. From here on both kinds of file are the same.
 
