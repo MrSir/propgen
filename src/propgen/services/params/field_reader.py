@@ -8,6 +8,10 @@ class PropParameterError(ValueError):
     def __init__(self, field_path: str, problem: str) -> None:
         super().__init__(f"{field_path}: {problem}")
         self.field_path = field_path
+        self.problem = problem
+
+    def in_file(self, file_path: str) -> "PropParameterError":
+        return PropParameterError(f"{file_path}: {self.field_path}", self.problem)
 
 
 class FieldReader:

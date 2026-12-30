@@ -1,4 +1,5 @@
 from propgen.constants import (
+    ASSEMBLY_BUILDER,
     BOOM_GATE_BUILDER,
     BOULDER_BUILDER,
     BUILDER_TYPE_KEY,
@@ -6,6 +7,8 @@ from propgen.constants import (
     FENCE_BUILDER,
     SIGN_BUILDER,
 )
+from propgen.services.builders.assembly_builder import AssemblyBuilder
+from propgen.services.builders.assembly_parameter_reader import AssemblyParameterReader
 from propgen.services.builders.boom_gate_builder import BoomGateBuilder
 from propgen.services.builders.boom_gate_parameter_reader import BoomGateParameterReader
 from propgen.services.builders.boulder_builder import BoulderBuilder
@@ -25,14 +28,18 @@ class BuilderReader:
         signs: SignParameterReader,
         fences: FenceParameterReader,
         boulders: BoulderParameterReader,
+        assemblies: AssemblyParameterReader,
     ) -> None:
         self._boom_gates = boom_gates
         self._signs = signs
         self._fences = fences
         self._boulders = boulders
+        self._assemblies = assemblies
 
     def read(self, fields: FieldReader) -> PropShapes:
         kind = fields.text(BUILDER_TYPE_KEY)
+        if kind == ASSEMBLY_BUILDER:
+            return AssemblyBuilder(self._assemblies.read(fields)).build()
         if kind == BOULDER_BUILDER:
             return BoulderBuilder(self._boulders.read(fields)).build()
         if kind == SIGN_BUILDER:
@@ -52,4 +59,5 @@ def create_builder_reader() -> BuilderReader:
         SignParameterReader(),
         FenceParameterReader(),
         BoulderParameterReader(),
+        AssemblyParameterReader(),
     )

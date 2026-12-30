@@ -57,7 +57,11 @@ class PropParameterReader:
 
     def read_file(self, path: str | Path) -> PropParameters:
         with open(path, encoding="utf-8") as prop_file:
-            return self.read(json.load(prop_file))
+            data = json.load(prop_file)
+        try:
+            return self.read(data)
+        except PropParameterError as error:
+            raise error.in_file(str(path)) from error
 
     def read(self, data: Any) -> PropParameters:
         fields = FieldReader(data, "")

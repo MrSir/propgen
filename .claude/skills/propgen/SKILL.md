@@ -37,7 +37,9 @@ UVs are box-projected in world space after placement at 1 UV unit = 1 m, so a ma
 
 ## Builders
 
-A builder makes `parts` and `collision` from a few sizes. Run `report` to see what it made. Its slot names are fixed by the builder.
+A builder makes `parts` and `collision` from a few sizes. Run `report` to see what it made. Its slot names are fixed by the builder, except `assembly`'s.
+
+`assembly`: 1–200 boxes and cylinders listed in `pieces`, for furniture and tools. Each piece has `shape` (`box` or `cylinder`), `size` `[x, y, z]` (0.002–5 m; a cylinder is round, so x = y is its diameter and z its length), `slot`, and optionally `position` and `rotation_degrees` (of the piece's centre, default zero), `bevel` (chamfer width, 0 to half the smallest size, default 0) and, for a cylinder, `segments`. Every piece is a closed mesh and may overlap others. No collision. UVs stay inside 0–1: each face starts at 0, at 1 UV unit = 1 m, and a face longer than 1 m is scaled down evenly to fit.
 
 `sign`: one file per piece, all with the same sizes. Fields: `piece` (`board_rectangle`, `board_triangle`, `post_single`, `post_double`), `board_width`, `board_height`, `board_thickness`, `board_bend` (≤ 0.25 × `board_width`), `post_height`, `post_radius`, `post_spacing` (≥ 2 × `post_radius` for the double post). Boards have the slot `Face` with `fit_uv`, origin bottom centre, front facing -Y; posts have the slot `Post`.
 
@@ -62,7 +64,7 @@ From another folder (a game repo holding propgen as a submodule) use `poetry -P 
 - `report <prop.json>`: vertex, triangle and per-slot counts, approximate LOD triangles, bounds and collision count, without Blender. Check a new file here first.
 - `build --params <prop.json> --out <folder> [--blender <exe>]`: writes `<name>_LOD0.fbx` (mesh plus `UCX_<name>_NN`) and `<name>_LOD<n>.fbx` for each further ratio into the folder. `--blender` falls back to `BLENDER_PATH`.
 
-Errors print `error: <field path>: <problem>` and exit with 1.
+Errors print `error: <file>: <field path>: <problem>` and exit with 1.
 
 ## Changing propgen
 

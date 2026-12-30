@@ -28,6 +28,7 @@ A builder makes a prop's `parts` and `collision` from a few sizes, so a prop tha
 | `sign` | A sign in four pieces: a bent rectangular board, a flat triangular board, a single post and a double post. |
 | `fence` | A fence or railing in two pieces: a post and a span of rails. |
 | `boulder` | An angular blasted-rock boulder with a convex hull for collision. |
+| `assembly` | Any prop joined from listed boxes and cylinders, without collision. |
 
 The builder's proportions that are not fields (footing margin, cap overhang, hub radius and so on) are generic constants in `src/propgen/constants.py`, named `BOOM_GATE_*`.
 
@@ -212,3 +213,26 @@ One seeded rock per file: the convex hull of random points, cut by random planes
 | `subdivisions` | 0–3 | Each level makes four triangles of one |
 
 The mesh is closed, has the slot `Rock` and its origin at the centre of its base. Its one collision shape is the convex hull after the cuts and before the chamfer and noise. A builder is the only way to get a hull as collision: a hand-written `collision` list stays `box` and `cylinder`.
+
+## `assembly`
+
+Joins the boxes and cylinders in `pieces` into one mesh, for props such as benches, shelves and tools. Pieces may overlap. There is no collision.
+
+| Field | Type | Limits | Meaning |
+|---|---|---|---|
+| `type` | string | `assembly` | |
+| `pieces` | list | 1–200 | The pieces below. |
+
+Each piece:
+
+| Field | Type | Limits | Meaning |
+|---|---|---|---|
+| `shape` | string | `box` or `cylinder` | |
+| `size` | `[x, y, z]` | 0.002–5 m each | A cylinder stands along Z and is round: x = y is its diameter, z its length. |
+| `position` | `[x, y, z]` | ±1000 m | The piece's centre. Default zero. |
+| `rotation_degrees` | `[x, y, z]` | ±360 | Applied X, then Y, then Z, about the centre. Default zero. |
+| `bevel` | number | 0 to half the smallest size | Chamfer on every edge of a box, or both rims of a cylinder. Default 0. |
+| `segments` | integer | 3–64 | Cylinders only. Default 12. |
+| `slot` | string | | Material slot name. |
+
+Every piece is a closed mesh with outward normals. Sizes closer than 0.1 mm to a degenerate shape snap to it. UVs stay inside 0–1: each face starts at 0 at 1 UV unit = 1 m, and a face longer than 1 m is scaled down evenly to fit.

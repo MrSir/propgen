@@ -35,6 +35,7 @@ class ExtrusionSpec:
 class MeshSpec:
     positions: tuple[Vector3, ...]
     faces: tuple[tuple[int, ...], ...]
+    smooth: tuple[bool, ...] = ()
 
 
 PrimitiveSpec: TypeAlias = BoxSpec | CylinderSpec | TubeSpec | ExtrusionSpec | MeshSpec
@@ -48,6 +49,7 @@ class PartParameters:
     slot: str
     fit_uv: bool = False
     turn_uv: bool = False
+    bounded_uv: bool = False
 
 
 @dataclass(frozen=True)
