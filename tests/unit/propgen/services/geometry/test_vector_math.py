@@ -1,4 +1,5 @@
 import math
+import random
 from fractions import Fraction
 
 import pytest
@@ -9,6 +10,8 @@ from propgen.services.geometry.vector_math import (
     Vector2,
     Vector3,
     add,
+    area_noise,
+    area_noise_within,
     as_vector3,
     cross,
     dot,
@@ -21,6 +24,8 @@ from propgen.services.geometry.vector_math import (
     subtract,
 )
 from tests.constants import (
+    AREA_NOISE_POINTS,
+    AREA_NOISE_SEEDS,
     COLLINEAR_DIRECTION,
     COLLINEAR_LENGTHS,
     COLLINEAR_ORIGINS,
@@ -29,6 +34,7 @@ from tests.constants import (
     FACE_NORMAL_TOLERANCE,
     NON_FINITE_FACES,
     NON_FINITE_VALUES,
+    PLACED_REACH,
     SMALLEST_FACE_SIDE,
     TILTED_FACE_DEGREES,
 )
@@ -168,3 +174,26 @@ def test_signed_area_of_the_smallest_square_away_from_the_origin(origin: Vector3
 def test_require_finite_names_the_values_it_rejects(value: float) -> None:
     with pytest.raises(NonFiniteValueError, match="offsets must be finite"):
         require_finite("offsets", 0.0, value)
+
+
+def test_area_noise_within_grows_with_the_largest_coordinate() -> None:
+    assert pytest.approx(PLACED_REACH * area_noise_within(AREA_NOISE_POINTS, 1.0), rel=EXACT_TOLERANCE) == (
+        area_noise_within(AREA_NOISE_POINTS, PLACED_REACH)
+    )
+
+
+def test_area_noise_within_the_points_own_reach_is_their_area_noise() -> None:
+    assert area_noise(AREA_NOISE_POINTS) == area_noise_within(AREA_NOISE_POINTS, AREA_NOISE_POINTS[-1][1])
+
+
+def test_area_noise_within_is_zero_for_one_repeated_point() -> None:
+    assert 0.0 == area_noise_within((AREA_NOISE_POINTS[1],) * 3, PLACED_REACH)
+
+
+@pytest.mark.parametrize("seed", AREA_NOISE_SEEDS)
+def test_area_noise_within_covers_the_rounding_of_a_flat_outline_once_placed(seed: int) -> None:
+    chance = random.Random(seed)
+    corner = (chance.uniform(0.9, 0.99) * PLACED_REACH, chance.uniform(0.9, 0.99) * PLACED_REACH)
+    placed = tuple((corner[0] + x, corner[1] + y) for x, y in AREA_NOISE_POINTS)
+
+    assert abs(signed_area(placed)) <= area_noise_within(AREA_NOISE_POINTS, PLACED_REACH)

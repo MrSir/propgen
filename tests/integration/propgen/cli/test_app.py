@@ -35,10 +35,12 @@ def test_report_names_the_bad_field(tmp_path: Path) -> None:
 
 def test_report_rejects_a_tube_that_turns_back(tmp_path: Path) -> None:
     part = {"primitive": "tube", "slot": "a", "path": [[0, 0, 0], [1, 0, 0], [0, 0, 0]], "radius": 0.1}
-    result = CliRunner().invoke(app, ["report", str(write(tmp_path, prop_data(parts=[part])))])
+    params = write(tmp_path, prop_data(parts=[part]))
+
+    result = CliRunner().invoke(app, ["report", str(params)])
 
     assert ERROR_EXIT_CODE == result.exit_code
-    assert "error: cannot normalize the zero-length vector" in result.output
+    assert f"error: {params}: parts[0].path[1]: turns back too sharply for a tube" in result.output
 
 
 def test_build_launches_blender_with_the_resolved_paths(tmp_path: Path, mocker: pytest_mock.MockerFixture) -> None:
