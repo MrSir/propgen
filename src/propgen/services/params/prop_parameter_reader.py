@@ -37,7 +37,15 @@ from propgen.constants import (
 )
 from propgen.services.builders.builder_reader import BuilderReader, create_builder_reader
 from propgen.services.geometry.placement import Placement
-from propgen.services.geometry.vector_math import Vector2, Vector3, as_vector3, length, signed_area, subtract
+from propgen.services.geometry.vector_math import (
+    Vector2,
+    Vector3,
+    area_noise,
+    as_vector3,
+    length,
+    signed_area,
+    subtract,
+)
 from propgen.services.params.field_reader import FieldReader, PropParameterError
 from propgen.services.params.prop_parameters import (
     BoxSpec,
@@ -177,7 +185,7 @@ class PropParameterReader:
             for point in fields.vectors("profile", PROFILE_POINT_LIMITS, PROFILE_COMPONENTS, POSITION_LIMITS)
         )
         area = signed_area(profile)
-        if abs(area) < GEOMETRY_EPSILON:
+        if abs(area) < max(GEOMETRY_EPSILON, area_noise(profile)):
             raise PropParameterError(fields.child_path("profile"), "has no area")
         if area < 0.0:
             raise PropParameterError(fields.child_path("profile"), "must run counter-clockwise")
