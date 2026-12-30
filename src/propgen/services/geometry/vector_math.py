@@ -60,7 +60,11 @@ def polygon_normal(points: tuple[Vector3, ...]) -> Vector3:
     for index, current in enumerate(points):
         following = points[(index + 1) % len(points)]
         total = add(total, cross(current, following))
-    return normalize(total)
+    reach = max(length(subtract(point, points[0])) for point in points)
+    size = length(total)
+    if size <= GEOMETRY_EPSILON * min(1.0, reach * reach):
+        raise DegenerateVectorError(f"cannot normalize the zero-length vector {total}")
+    return scale(total, 1.0 / size)
 
 
 def signed_area(points: tuple[Vector2, ...]) -> float:

@@ -1,5 +1,6 @@
 import json
 import re
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -57,11 +58,15 @@ class PropParameterReader:
 
     def read_file(self, path: str | Path) -> PropParameters:
         with open(path, encoding="utf-8") as prop_file:
-            data = json.load(prop_file)
+            data = json.load(prop_file, parse_int=self._whole_number)
         try:
             return self.read(data)
         except PropParameterError as error:
             raise error.in_file(str(path)) from error
+
+    @staticmethod
+    def _whole_number(text: str) -> int | float:
+        return int(text) if len(text) <= sys.float_info.max_10_exp + 1 else float(text)
 
     def read(self, data: Any) -> PropParameters:
         fields = FieldReader(data, "")
