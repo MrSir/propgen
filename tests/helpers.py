@@ -1,3 +1,5 @@
+import math
+import sys
 from collections import Counter
 from typing import Any
 
@@ -6,9 +8,19 @@ from propgen.services.builders.boulder_parameters import BoulderParameters
 from propgen.services.builders.fence_parameters import FenceParameters
 from propgen.services.builders.sign_parameters import SignParameters
 from propgen.services.geometry.vector_math import Vector3, dot, polygon_normal, subtract
+from propgen.services.mesh.mesh import Mesh
 from propgen.services.mesh.shape import Shape
 from propgen.services.params.prop_parameters import BoxSpec, CollisionParameters, MeshSpec, PartParameters
-from tests.constants import BOOM_GATE_FIELDS, BOULDER_FIELDS, FENCE_FIELDS, SIGN_FIELDS
+from tests.constants import (
+    ASSEMBLY_BOX_PIECE,
+    ASSEMBLY_CYLINDER_PIECE,
+    ASSEMBLY_NAME,
+    ASSEMBLY_PLANE_TOLERANCE,
+    BOOM_GATE_FIELDS,
+    BOULDER_FIELDS,
+    FENCE_FIELDS,
+    SIGN_FIELDS,
+)
 
 
 def centre(points: tuple[Vector3, ...]) -> Vector3:
@@ -77,6 +89,22 @@ def fence_parameters(**overrides: Any) -> FenceParameters:
     return FenceParameters(**fields)
 
 
+def box_piece(**overrides: Any) -> dict[str, Any]:
+    return {**ASSEMBLY_BOX_PIECE, **overrides}
+
+
+def cylinder_piece(**overrides: Any) -> dict[str, Any]:
+    return {**ASSEMBLY_CYLINDER_PIECE, **overrides}
+
+
+def assembly_fields(*pieces: dict[str, Any]) -> dict[str, Any]:
+    return {"type": "assembly", "pieces": list(pieces)}
+
+
+def assembly_data(*pieces: dict[str, Any]) -> dict[str, Any]:
+    return {"format_version": 1, "name": ASSEMBLY_NAME, "builder": assembly_fields(*pieces)}
+
+
 def boulder_fields(**overrides: Any) -> dict[str, Any]:
     return {**BOULDER_FIELDS, **overrides}
 
@@ -107,3 +135,36 @@ def folded_faces(smooth: MeshSpec, rough: MeshSpec) -> int:
         <= 0.0
         for face in smooth.faces
     )
+
+
+def mesh_problems(mesh: Mesh, centre_point: Vector3) -> list[str]:
+    problems = []
+    if closed_edge_counts(mesh.faces) != {1}:
+        problems.append("not closed")
+    if len(set(mesh.vertices)) != len(mesh.vertices):
+        problems.append("duplicate vertices")
+    for face in mesh.faces:
+        points = tuple(mesh.vertices[corner] for corner in face)
+        local = tuple(subtract(point, points[0]) for point in points)
+        normal = polygon_normal(local)
+        length = math.hypot(*normal)
+        if len(set(face)) != len(face) or length == 0.0:
+            problems.append(f"degenerate face {face}")
+            continue
+        if dot(normal, subtract(centre(points), centre_point)) <= 0.0:
+            problems.append(f"inward face {face}")
+        if max(abs(dot(normal, point)) / length for point in local) > ASSEMBLY_PLANE_TOLERANCE:
+            problems.append(f"bent face {face}")
+    if not all(0.0 <= value <= 1.0 for corners in mesh.face_uvs for uv in corners for value in uv):
+        problems.append("uv outside 0-1")
+    return problems
+
+
+def mesh_bounds(mesh: Mesh) -> tuple[Vector3, Vector3]:
+    low = [min(point[axis] for point in mesh.vertices) for axis in range(3)]
+    high = [max(point[axis] for point in mesh.vertices) for axis in range(3)]
+    return (low[0], low[1], low[2]), (high[0], high[1], high[2])
+
+
+def short_id(value: Any) -> str | None:
+    return "huge" if type(value) is int and abs(value) > sys.maxsize else None

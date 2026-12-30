@@ -205,3 +205,63 @@ result = ConvexHullBuilder().build({points!r})
 print(len(result.vertices), len(result.faces))
 """
 NON_FINITE_VALUES = (float("nan"), float("inf"), float("-inf"))
+
+ASSEMBLY_PIECE_NAME = "builder.pieces"
+ASSEMBLY_BOX_PIECE = {"shape": "box", "slot": "Paint", "size": [0.4, 0.2, 0.1]}
+ASSEMBLY_CYLINDER_PIECE = {"shape": "cylinder", "slot": "Rust", "size": [0.2, 0.2, 0.4]}
+ASSEMBLY_NAME = "TestStand"
+ASSEMBLY_TWO_PIECES = (
+    {"shape": "box", "slot": "Paint", "size": [0.4, 0.2, 0.1], "position": [0.0, 0.0, 0.05], "bevel": 0.01},
+    {
+        "shape": "cylinder",
+        "slot": "Rust",
+        "size": [0.2, 0.2, 0.4],
+        "position": [0.5, 0.1, 0.3],
+        "bevel": 0.02,
+        "segments": 12,
+    },
+)
+ASSEMBLY_TWO_PIECE_LOW = (-0.2, -0.1, 0.0)
+ASSEMBLY_TWO_PIECE_HIGH = (0.6, 0.2, 0.5)
+ASSEMBLY_BOUNDS_TOLERANCE = 1e-4
+ASSEMBLY_SIZES = (0.002, 0.0022, 0.05, 1.0, 5.0)
+ASSEMBLY_SEGMENTS = (3, 4, 5, 12, 64)
+ASSEMBLY_BEVEL_RATIOS = (0.0, 0.001, 0.5, 0.9, 0.999, 1.0)
+ASSEMBLY_RANDOM_SEEDS = tuple(range(50))
+ASSEMBLY_PLANE_TOLERANCE = 1e-6
+ASSEMBLY_BOX_TRIANGLES = 12
+ASSEMBLY_CHAMFERED_BOX_TRIANGLES = 44
+ASSEMBLY_CHAMFERED_BOX_VERTICES = 24
+ASSEMBLY_BAD_PIECE_FIELDS = (
+    ("shape", "sphere", "shape"),
+    ("shape", "", "shape"),
+    ("shape", 1, "shape"),
+    ("size", [0.0019, 0.1, 0.1], "size[0]"),
+    ("size", [0.1, 5.001, 0.1], "size[1]"),
+    ("size", [0.1, 0.1, 0.0], "size[2]"),
+    ("size", [-0.1, 0.1, 0.1], "size[0]"),
+    ("size", [float("nan"), 0.1, 0.1], "size[0]"),
+    ("size", [0.1, float("inf"), 0.1], "size[1]"),
+    ("size", [0.1, 0.1, float("-inf")], "size[2]"),
+    ("size", [0.1, 0.1], "size"),
+    ("size", [0.1, 0.1, 0.1, 0.1], "size"),
+    ("size", [True, 0.1, 0.1], "size[0]"),
+    ("size", "big", "size"),
+    ("bevel", -0.001, "bevel"),
+    ("bevel", 0.0501, "bevel"),
+    ("bevel", float("nan"), "bevel"),
+    ("bevel", float("inf"), "bevel"),
+    ("bevel", True, "bevel"),
+    ("bevel", "0.01", "bevel"),
+    ("position", [0.0, 0.0], "position"),
+    ("position", [float("nan"), 0.0, 0.0], "position[0]"),
+    ("position", [0.0, 1000.1, 0.0], "position[1]"),
+    ("rotation_degrees", [0.0, 0.0, 360.1], "rotation_degrees[2]"),
+    ("rotation_degrees", [float("inf"), 0.0, 0.0], "rotation_degrees[0]"),
+    ("size", [10**400, 0.1, 0.1], "size[0]"),
+    ("bevel", 10**400, "bevel"),
+    ("position", [0.0, -(10**400), 0.0], "position[1]"),
+    ("slot", "", "slot"),
+    ("slot", 3, "slot"),
+)
+ASSEMBLY_BAD_SEGMENTS = (2, 65, 8.5, float("nan"), "12", 10**400)

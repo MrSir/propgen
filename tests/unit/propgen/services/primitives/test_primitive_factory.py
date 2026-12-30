@@ -65,6 +65,10 @@ def test_shape_of_a_mesh_spec_keeps_its_positions_and_faces_flat() -> None:
     assert (False,) == shape.smooth
 
 
+def test_shape_keeps_the_smooth_flags_of_a_mesh_spec() -> None:
+    assert (True,) == PrimitiveFactory().shape(MeshSpec(QUAD_MESH_POSITIONS, QUAD_MESH_FACES, (True,))).smooth
+
+
 def test_shape_rejects_an_unknown_spec() -> None:
     with pytest.raises(TypeError, match="unknown primitive"):
         PrimitiveFactory().shape("sphere")  # type: ignore[arg-type]

@@ -7,6 +7,7 @@ from propgen.blender.build_prop_command import create_build_prop_command
 from propgen.services.build.build_request import BuildRequest, BuildRequestValidator
 from tests.blender.fbx_snapshot import FbxSnapshotTaker
 from tests.constants import (
+    ASSEMBLY_TWO_PIECES,
     BLENDER_PROPS_FOLDER,
     BOOM_GATE_PIECE_SUMMARIES,
     BOULDER_LOD_RATIOS,
@@ -20,7 +21,7 @@ from tests.constants import (
     PARAMETER_FILE_NAME,
     SIGN_PIECE_SUMMARIES,
 )
-from tests.helpers import boulder_fields, sign_fields
+from tests.helpers import assembly_data, boulder_fields, sign_fields
 
 TEST_CUBE = {
     "format_version": 1,
@@ -94,3 +95,11 @@ def built_boulder(tmp_path_factory: pytest.TempPathFactory) -> tuple[BuildReques
 @pytest.fixture
 def snapshots() -> FbxSnapshotTaker:
     return FbxSnapshotTaker()
+
+
+@pytest.fixture(scope="session")
+def built_assembly(tmp_path_factory: pytest.TempPathFactory) -> tuple[BuildRequest, list[Path]]:
+    folder = tmp_path_factory.mktemp(BLENDER_PROPS_FOLDER)
+    params = folder / PARAMETER_FILE_NAME
+    params.write_text(json.dumps(assembly_data(*ASSEMBLY_TWO_PIECES)), encoding="utf-8")
+    return build(folder, params)

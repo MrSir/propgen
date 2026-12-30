@@ -228,3 +228,14 @@ def test_read_rejects_a_bad_builder_without_parts(
 
     with pytest.raises(PropParameterError, match=problem):
         reader.read(data)
+
+
+def test_read_file_names_the_file_in_its_errors(tmp_path: Path, reader: PropParameterReader) -> None:
+    path = tmp_path / PARAMETER_FILE_NAME
+    path.write_text(json.dumps(prop_data(name="")), encoding="utf-8")
+
+    with pytest.raises(PropParameterError) as raised:
+        reader.read_file(path)
+
+    assert f"{path}: name: must not be empty" == str(raised.value)
+    assert isinstance(raised.value.__cause__, PropParameterError)

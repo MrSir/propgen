@@ -145,3 +145,16 @@ def test_vector_with_default(data: dict[str, Any], expected: tuple[float, ...]) 
 def test_vector_without_default_is_required() -> None:
     with pytest.raises(PropParameterError, match=r"parts\[0\].size: missing"):
         FieldReader({}, "parts[0]").vector("size", 3, (0.0, 10.0))
+
+
+def test_an_error_in_a_file_names_the_file_before_the_field() -> None:
+    error = PropParameterError("parts[0].size", "missing").in_file("props/Bench.json")
+
+    assert ("props/Bench.json: parts[0].size", "missing") == (error.field_path, error.problem)
+    assert "props/Bench.json: parts[0].size: missing" == str(error)
+
+
+@pytest.mark.parametrize("value", [10**400, -(10**400)], ids=["huge", "huge_negative"])
+def test_number_rejects_a_whole_number_too_big_for_a_float(value: int) -> None:
+    with pytest.raises(PropParameterError, match="size"):
+        FieldReader({"size": value}, "").number("size", (0.0, 10.0))

@@ -25,10 +25,12 @@ def test_report_prints_the_example_crate(example_crate_path: Path) -> None:
 
 
 def test_report_names_the_bad_field(tmp_path: Path) -> None:
-    result = CliRunner().invoke(app, ["report", str(write(tmp_path, prop_data(name="")))])
+    params = write(tmp_path, prop_data(name=""))
+
+    result = CliRunner().invoke(app, ["report", str(params)])
 
     assert ERROR_EXIT_CODE == result.exit_code
-    assert "error: name: must not be empty" in result.output
+    assert f"error: {params}: name: must not be empty" in result.output
 
 
 def test_report_rejects_a_tube_that_turns_back(tmp_path: Path) -> None:
@@ -60,12 +62,14 @@ def test_build_launches_blender_with_the_resolved_paths(tmp_path: Path, mocker: 
 def test_build_stops_before_blender_on_a_bad_file(tmp_path: Path, mocker: pytest_mock.MockerFixture) -> None:
     run = mocker.patch("propgen.services.build.blender_launcher.subprocess.run")
 
+    params = write(tmp_path, prop_data(format_version=2))
+
     result = CliRunner().invoke(
         app,
         [
             "build",
             "--params",
-            str(write(tmp_path, prop_data(format_version=2))),
+            str(params),
             "--out",
             str(tmp_path),
             "--blender",
@@ -74,7 +78,7 @@ def test_build_stops_before_blender_on_a_bad_file(tmp_path: Path, mocker: pytest
     )
 
     assert ERROR_EXIT_CODE == result.exit_code
-    assert "error: format_version" in result.output
+    assert f"error: {params}: format_version" in result.output
     run.assert_not_called()
 
 
