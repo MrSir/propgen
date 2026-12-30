@@ -1,4 +1,5 @@
 import math
+from fractions import Fraction
 
 import pytest
 
@@ -24,10 +25,27 @@ from tests.constants import (
     COLLINEAR_LENGTHS,
     COLLINEAR_ORIGINS,
     COLLINEAR_PARAMETERS,
+    EXACT_TOLERANCE,
     FACE_NORMAL_TOLERANCE,
+    NON_FINITE_FACES,
     NON_FINITE_VALUES,
     SMALLEST_FACE_SIDE,
+    TILTED_FACE_DEGREES,
 )
+
+
+def exact_signed_area(points: tuple[Vector2, ...]) -> Fraction:
+    exact = [(Fraction(x), Fraction(y)) for x, y in points]
+    following = exact[1:] + exact[:1]
+    return sum((a[0] * b[1] - b[0] * a[1] for a, b in zip(exact, following, strict=True)), Fraction(0)) / 2
+
+
+def exact_normal(points: tuple[Vector3, ...]) -> Vector3:
+    x, y, z = (
+        float(exact_signed_area(tuple((point[u], point[v]) for point in points))) for u, v in ((1, 2), (2, 0), (0, 1))
+    )
+    size = math.hypot(x, y, z)
+    return (x / size, y / size, z / size)
 
 
 def test_add() -> None:
@@ -104,6 +122,23 @@ def test_polygon_normal_of_the_smallest_face_away_from_the_origin(origin: Vector
     assert pytest.approx((0.0, 0.0, 1.0), abs=FACE_NORMAL_TOLERANCE) == normal
 
 
+@pytest.mark.parametrize("origin", COLLINEAR_ORIGINS)
+def test_polygon_normal_of_the_smallest_tilted_face_matches_exact_arithmetic(origin: Vector3) -> None:
+    side = SMALLEST_FACE_SIDE
+    across = side * math.cos(math.radians(TILTED_FACE_DEGREES))
+    down = -side * math.sin(math.radians(TILTED_FACE_DEGREES))
+    corners = ((0.0, 0.0, 0.0), (across, 0.0, down), (across, side, down), (0.0, side, 0.0))
+    points = tuple(add(origin, corner) for corner in corners)
+
+    assert pytest.approx(exact_normal(points), abs=EXACT_TOLERANCE) == polygon_normal(points)
+
+
+@pytest.mark.parametrize("points", NON_FINITE_FACES, ids=["nan", "inf", "negative_inf", "overflow"])
+def test_polygon_normal_rejects_non_finite_areas(points: tuple[Vector3, ...]) -> None:
+    with pytest.raises(NonFiniteValueError, match="polygon area must be finite"):
+        polygon_normal(points)
+
+
 @pytest.mark.parametrize(
     ("points", "expected"),
     [
@@ -118,6 +153,15 @@ def test_signed_area(points: tuple[Vector2, ...], expected: float) -> None:
 
 def test_as_vector3() -> None:
     assert (1.0, 2.0, 3.0) == as_vector3((1.0, 2.0, 3.0))
+
+
+@pytest.mark.parametrize("origin", COLLINEAR_ORIGINS)
+def test_signed_area_of_the_smallest_square_away_from_the_origin(origin: Vector3) -> None:
+    x, y = origin[:2]
+    side = SMALLEST_FACE_SIDE
+    square = ((x, y), (x + side, y), (x + side, y + side), (x, y + side))
+
+    assert pytest.approx(float(exact_signed_area(square)), rel=EXACT_TOLERANCE) == signed_area(square)
 
 
 @pytest.mark.parametrize("value", NON_FINITE_VALUES)

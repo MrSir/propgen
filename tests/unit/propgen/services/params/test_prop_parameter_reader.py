@@ -1,4 +1,6 @@
 import json
+import math
+import random
 from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock
@@ -22,12 +24,18 @@ from propgen.services.params.prop_parameters import (
     TubeSpec,
 )
 from tests.constants import (
+    DOUBLED_BACK_PATHS,
+    FLAT_PROFILE_CORNER,
+    FLAT_PROFILE_LENGTHS,
+    FLAT_PROFILE_POINTS,
+    FLAT_PROFILE_SEEDS,
     HUGE_NUMBER_FIELDS,
     HUGE_NUMBER_PLACEHOLDER,
     HUGE_WHOLE_NUMBER_DIGITS,
     HUGE_WHOLE_NUMBERS,
     PARAMETER_FILE_NAME,
     PROP_NAME,
+    REPEATED_POINT_PROFILES,
     SLOT_NAME,
 )
 from tests.helpers import prop_data
@@ -276,3 +284,34 @@ def test_read_file_rejects_a_huge_whole_number_by_file_and_field(
         reader.read_file(path)
 
     assert f"{path}: {field}" == raised.value.field_path
+
+
+@pytest.mark.parametrize("length", FLAT_PROFILE_LENGTHS)
+@pytest.mark.parametrize("seed", FLAT_PROFILE_SEEDS)
+def test_read_calls_a_flat_profile_far_from_the_origin_flat(
+    seed: int, length: float, reader: PropParameterReader
+) -> None:
+    chance = random.Random(seed)
+    angle = chance.uniform(0.0, math.tau)
+    distances = [length * chance.random() for _ in range(FLAT_PROFILE_POINTS)]
+    profile = [
+        [FLAT_PROFILE_CORNER + along * math.cos(angle), FLAT_PROFILE_CORNER + along * math.sin(angle)]
+        for along in distances
+    ]
+    part = {"primitive": "extrusion", "slot": SLOT_NAME, "profile": profile, "depth": 1.0}
+
+    rejects(reader, r"parts\[0\].profile: has no area", parts=[part])
+
+
+@pytest.mark.parametrize("profile", REPEATED_POINT_PROFILES, ids=["middle", "closing", "nearly", "far"])
+def test_read_rejects_a_profile_that_repeats_a_point(profile: list[list[float]], reader: PropParameterReader) -> None:
+    part = {"primitive": "extrusion", "slot": SLOT_NAME, "profile": profile, "depth": 1.0}
+
+    rejects(reader, r"^parts\[0\].profile", parts=[part])
+
+
+@pytest.mark.parametrize("path", DOUBLED_BACK_PATHS, ids=["exactly", "nearly", "at_the_end"])
+def test_read_rejects_a_tube_path_that_doubles_back(path: list[list[float]], reader: PropParameterReader) -> None:
+    part = {"primitive": "tube", "slot": SLOT_NAME, "path": path, "radius": 0.05}
+
+    rejects(reader, r"^parts\[0\].path", parts=[part])
