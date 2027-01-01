@@ -20,6 +20,8 @@ from tests.constants import (
     BOOM_GATE_FIELDS,
     BOULDER_FIELDS,
     FENCE_FIELDS,
+    KICKER_FIELDS,
+    QUARRY_BLOCK_FIELDS,
     RANDOM_TUBE_LEG_RATIOS,
     RANDOM_TUBE_POINT_LIMITS,
     SIGN_FIELDS,
@@ -213,11 +215,23 @@ def mesh_problems(mesh: Mesh, centre_point: Vector3) -> list[str]:
     return problems
 
 
-def mesh_bounds(mesh: Mesh) -> tuple[Vector3, Vector3]:
-    low = [min(point[axis] for point in mesh.vertices) for axis in range(3)]
-    high = [max(point[axis] for point in mesh.vertices) for axis in range(3)]
+def point_bounds(points: tuple[Vector3, ...]) -> tuple[Vector3, Vector3]:
+    low = [min(point[axis] for point in points) for axis in range(3)]
+    high = [max(point[axis] for point in points) for axis in range(3)]
     return (low[0], low[1], low[2]), (high[0], high[1], high[2])
+
+
+def mesh_bounds(mesh: Mesh) -> tuple[Vector3, Vector3]:
+    return point_bounds(mesh.vertices)
 
 
 def short_id(value: Any) -> str | None:
     return "huge" if type(value) is int and abs(value) > sys.maxsize else None
+
+
+def kicker_fields(**overrides: Any) -> dict[str, Any]:
+    return {**KICKER_FIELDS, **overrides}
+
+
+def quarry_block_fields(**overrides: Any) -> dict[str, Any]:
+    return {**QUARRY_BLOCK_FIELDS, **overrides}

@@ -76,7 +76,7 @@ class BoulderBuilder:
             middle = dot(normal, centroid(solid.vertices))
             reach = solid.support(normal) - middle
             depth = generator.uniform(*BOULDER_CUT_DEPTH_RANGE)
-            solid = self._clear_clip(solid, normal, middle + reach * (1.0 - depth))
+            solid = self._clipper.clip_clear(solid, normal, middle + reach * (1.0 - depth), BOULDER_PLANE_CLEARANCE)
         return solid
 
     def _bevelled(self, solid: ConvexPolytope) -> ConvexPolytope:
@@ -89,15 +89,8 @@ class BoulderBuilder:
                 middle = scale(add(solid.vertices[start], solid.vertices[end]), 0.5)
                 planes.append((normal, dot(normal, middle) - depth))
         for normal, offset in planes:
-            solid = self._clear_clip(solid, normal, offset)
+            solid = self._clipper.clip_clear(solid, normal, offset, BOULDER_PLANE_CLEARANCE)
         return solid
-
-    def _clear_clip(self, solid: ConvexPolytope, normal: Vector3, offset: float) -> ConvexPolytope:
-        heights = sorted((dot(normal, vertex) for vertex in solid.vertices), reverse=True)
-        for height in heights:
-            if abs(height - offset) < BOULDER_PLANE_CLEARANCE:
-                offset = height - BOULDER_PLANE_CLEARANCE
-        return self._clipper.clip(solid, normal, offset)
 
     def _bevel_depth(self, cosine: float) -> float:
         return self._parameters.bevel * BOULDER_BUILD_SIZE * math.sqrt(max(1.0 - cosine * cosine, 0.0))

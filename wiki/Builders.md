@@ -29,6 +29,8 @@ A builder makes a prop's `parts` and `collision` from a few sizes, so a prop tha
 | `fence` | A fence or railing in two pieces: a post and a span of rails. |
 | `boulder` | An angular blasted-rock boulder with a convex hull for collision. |
 | `assembly` | Any prop joined from listed boxes and cylinders, without collision. |
+| `kicker` | A curved launch ramp with wedge collision. |
+| `quarry_block` | A quarried stone block with rounded edges, an uneven top and one convex collision hull. |
 
 The builder's proportions that are not fields (footing margin, cap overhang, hub radius and so on) are generic constants in `src/propgen/constants.py`, named `BOOM_GATE_*`.
 
@@ -162,7 +164,7 @@ A fence or railing laid along a line: posts and spans of rails, one file each. E
 | `piece` | string | `post` or `span`. |
 | `span_length` | number | Distance between two post centres. |
 | `post_height`, `post_radius` | number | The post, a cylinder. |
-| `post_segments`, `rail_segments` | integer | Optional sides of the post and the rails, 3 to 64, default 12. |
+| `post_segments`, `rail_segments` | integer | Optional sides of the post and the rails, 3 to 128, default 12. |
 | `rail_radius` | number | Radius of each rail tube. Too large for the bend of the rails is an error. |
 | `rail_heights` | list | 1 to 4 rail centre heights, rising by at least 2 × `rail_radius`; the lowest stays above the ground and the highest below `post_height`. |
 | `end_overlap` | number | How far a rail reaches past each post centre, at most 0.25 × `span_length`. |
@@ -214,6 +216,32 @@ One seeded rock per file: the convex hull of random points, cut by random planes
 
 The mesh is closed, has the slot `Rock` and its origin at the centre of its base. Its one collision shape is the convex hull after the cuts and before the chamfer and noise. A builder is the only way to get a hull as collision: a hand-written `collision` list stays `box` and `cylinder`.
 
+## kicker
+
+A ramp whose surface is a circular arc from level ground up to `lip_angle` at `height`, with a vertical back. It rises towards +X and its origin is on the ground at the centre of its footprint. The arc's radius is `height ÷ (1 − cos lip_angle)`, so its length is that radius times `sin lip_angle`.
+
+| Field | Range | Meaning |
+|---|---|---|
+| `height` | 0.1–10 | Height of the lip in metres |
+| `lip_angle` | 5–80 | Slope at the lip in degrees |
+| `width` | 0.1–10 | Width along Y in metres |
+
+One slot, `Kicker`. The collision is one convex wedge per 3.5° of arc or less, with the same corners as the mesh.
+
+## quarry_block
+
+A stone block with four side faces leaning in at 85–90°, a top cut by a few gently tilted planes and rounded edges above the ground. The base is `length` × `width` at `depth` below the origin, and the centre of the top is at `height`. The mesh is convex, and its collision hull is the mesh itself. The same file always makes the same block.
+
+| Field | Range | Meaning |
+|---|---|---|
+| `seed` | 0–2147483647 | Picks the faces' lean and the top cuts |
+| `length`, `width` | 0.2–20 | Footprint in metres, along X and Y |
+| `height`, `depth` | 0.2–20 | Above and below the ground in metres |
+| `edge_radius` | 0 to a quarter of the smallest of `length`, `width`, `height + depth` | Rounding of the edges |
+| `unevenness` | 0 to a quarter of `height` | Largest drop of the top below `height` |
+
+One slot, `Block`. Lean is also limited to a quarter of the smaller footprint side, so narrow tall blocks have steeper faces. Rounding and cuts smaller than 0.01% of the longest side are left out.
+
 ## `assembly`
 
 Joins the boxes and cylinders in `pieces` into one mesh, for props such as benches, shelves and tools. Pieces may overlap. There is no collision.
@@ -232,7 +260,7 @@ Each piece:
 | `position` | `[x, y, z]` | ±1000 m | The piece's centre. Default zero. |
 | `rotation_degrees` | `[x, y, z]` | ±360 | Applied X, then Y, then Z, about the centre. Default zero. |
 | `bevel` | number | 0 to half the smallest size | Chamfer on every edge of a box, or both rims of a cylinder. Default 0. |
-| `segments` | integer | 3–64 | Cylinders only. Default 12. |
+| `segments` | integer | 3–128 | Cylinders only. Default 12. |
 | `slot` | string | | Material slot name. |
 
 Every piece is a closed mesh with outward normals. Sizes closer than 0.1 mm to a degenerate shape snap to it. UVs stay inside 0–1: each face starts at 0 at 1 UV unit = 1 m, and a face longer than 1 m is scaled down evenly to fit.

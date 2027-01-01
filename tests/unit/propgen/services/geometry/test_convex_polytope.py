@@ -3,6 +3,7 @@ import subprocess
 import sys
 
 import pytest
+import pytest_mock
 
 from propgen.services.geometry.convex_polytope import (
     ConvexHullBuilder,
@@ -164,3 +165,27 @@ def test_clipping_does_not_depend_on_the_length_of_the_normal(size: float) -> No
     result = PlaneClipper().clip(octahedron(), (0.0, 0.0, size), 0.5 * size)
 
     assert pytest.approx((2.0, 2.0, 1.5)) == mesh_extent(result.vertices)
+
+
+@pytest.mark.parametrize("offset", [1.0, 1.0 - 1e-7, 1.0 + 1e-7])
+def test_clear_clipping_moves_a_plane_off_a_corner(offset: float, mocker: pytest_mock.MockerFixture) -> None:
+    clipper = PlaneClipper()
+    clip = mocker.patch.object(clipper, "clip")
+    solid = mocker.MagicMock()
+    solid.vertices = ((0.0, 0.0, 1.0), (0.0, 0.0, -1.0))
+
+    result = clipper.clip_clear(solid, (0.0, 0.0, 1.0), offset, 1e-5)
+
+    assert clip.return_value == result
+    clip.assert_called_once_with(solid, (0.0, 0.0, 1.0), pytest.approx(1.0 - 1e-5, abs=1e-12))
+
+
+def test_clear_clipping_keeps_a_plane_clear_of_every_corner(mocker: pytest_mock.MockerFixture) -> None:
+    clipper = PlaneClipper()
+    clip = mocker.patch.object(clipper, "clip")
+    solid = mocker.MagicMock()
+    solid.vertices = ((0.0, 0.0, 1.0), (0.0, 0.0, -1.0))
+
+    clipper.clip_clear(solid, (0.0, 0.0, 1.0), 0.5, 1e-5)
+
+    clip.assert_called_once_with(solid, (0.0, 0.0, 1.0), 0.5)

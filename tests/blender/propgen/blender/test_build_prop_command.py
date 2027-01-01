@@ -20,6 +20,7 @@ from tests.constants import (
     EXAMPLE_CRATE_SLOTS,
     EXAMPLE_CRATE_TRIANGLES,
     FENCE_PIECE_SUMMARIES,
+    OBSTACLE_BLENDER_CASES,
     SIGN_PIECE_SUMMARIES,
     SIGN_RECTANGLE_FACE_COUNT,
     SIGN_RECTANGLE_FRONT_UV_SPAN,
@@ -191,3 +192,23 @@ def test_run_writes_an_assembly_with_its_bounds_slots_and_no_collision(
     size = tuple(high - low for low, high in zip(ASSEMBLY_TWO_PIECE_LOW, ASSEMBLY_TWO_PIECE_HIGH, strict=True))
     assert pytest.approx(size, abs=BLENDER_SIZE_TOLERANCE) == meshes[ASSEMBLY_NAME].dimensions
     assert all(max(span) <= 1.0 + BLENDER_SIZE_TOLERANCE for span in meshes[ASSEMBLY_NAME].uv_spans)
+
+
+@pytest.mark.parametrize(
+    ("name", "fields", "hulls"), OBSTACLE_BLENDER_CASES, ids=[c[0] for c in OBSTACLE_BLENDER_CASES]
+)
+def test_run_writes_each_obstacle_with_its_hulls(
+    name: str,
+    fields: dict,
+    hulls: int,
+    built_obstacles: dict[str, list[Path]],
+    snapshots: FbxSnapshotTaker,
+) -> None:
+    written = built_obstacles[name]
+
+    meshes = snapshots.meshes(written[0])
+
+    assert 1 == len(written)
+    assert [name, *(f"UCX_{name}_{index:02d}" for index in range(hulls))] == sorted(meshes)
+    assert fields["width"] == pytest.approx(meshes[name].dimensions[1], abs=BLENDER_SIZE_TOLERANCE)
+    assert all(meshes[part].triangle_count > 0 for part in meshes)
