@@ -60,10 +60,13 @@ class FieldReader:
     def number(self, key: str, limits: Limits) -> float:
         return self._checked(self.child_path(key), self._required(key, (int, float), "a number"), limits)
 
-    def integer(self, key: str, limits: Limits, default: int) -> int:
+    def integer(self, key: str, limits: tuple[int, int], default: int) -> int:
         if not self.has(key):
             return default
-        value = self.number(key, limits)
+        return self.whole(key, limits)
+
+    def whole(self, key: str, limits: tuple[int, int]) -> int:
+        value = self.number(key, (float(limits[0]), float(limits[1])))
         if not value.is_integer():
             raise PropParameterError(self.child_path(key), f"must be a whole number, is {value}")
         return int(value)

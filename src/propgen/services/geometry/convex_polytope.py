@@ -146,6 +146,12 @@ class PlaneClipper:
         faces.append(self._cap(vertices, rim, normal))
         return compacted(tuple(vertices), tuple(face for face in faces if len(face) >= 3))
 
+    def clip_clear(self, polytope: ConvexPolytope, normal: Vector3, offset: float, clearance: float) -> ConvexPolytope:
+        for height in sorted((dot(normal, vertex) for vertex in polytope.vertices), reverse=True):
+            if abs(height - offset) < clearance:
+                offset = height - clearance
+        return self.clip(polytope, normal, offset)
+
     @staticmethod
     def _snapped(distance: float, tolerance: float) -> float:
         return 0.0 if abs(distance) <= tolerance else distance

@@ -9,7 +9,7 @@ Every field of a prop file, with its type, default and limits. The conventions a
 | size | 0.001 to 1000.0 m | every size, radius, height, depth and builder size |
 | position | −1000.0 to 1000.0 m | `origin`, path points, profile points |
 | rotation | −360.0 to 360.0° | `rotation_degrees` |
-| segments | 3 to 64, whole number | round shapes |
+| segments | 3 to 128, whole number | round shapes |
 
 ## Top level
 
@@ -92,7 +92,7 @@ A clockwise profile fails with `must run counter-clockwise`; reverse the point o
 
 | Field | Type | Default | Limits |
 |---|---|---|---|
-| `type` | string | required | `boom_gate`, `sign`, `fence`, `boulder` or `assembly` |
+| `type` | string | required | `boom_gate`, `sign`, `fence`, `boulder`, `assembly`, `kicker` or `quarry_block` |
 | the builder's fields | | | see [Builders](Builders#boom_gate) |
 
 ## Generic constants
