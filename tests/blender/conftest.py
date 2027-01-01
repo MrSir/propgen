@@ -17,6 +17,7 @@ from tests.constants import (
     EXAMPLE_FENCE_FILE_PATTERN,
     EXAMPLES_FOLDER,
     FENCE_PIECE_SUMMARIES,
+    OBSTACLE_BLENDER_CASES,
     OUTPUT_FOLDER,
     PARAMETER_FILE_NAME,
     SIGN_PIECE_SUMMARIES,
@@ -90,6 +91,17 @@ def built_boulder(tmp_path_factory: pytest.TempPathFactory) -> tuple[BuildReques
     data = {"format_version": 1, "name": BOULDER_NAME, "lod_ratios": BOULDER_LOD_RATIOS, "builder": boulder_fields()}
     params.write_text(json.dumps(data), encoding="utf-8")
     return build(folder, params)
+
+
+@pytest.fixture(scope="session")
+def built_obstacles(tmp_path_factory: pytest.TempPathFactory) -> dict[str, list[Path]]:
+    built = {}
+    for name, fields, _ in OBSTACLE_BLENDER_CASES:
+        folder = tmp_path_factory.mktemp(BLENDER_PROPS_FOLDER)
+        params = folder / PARAMETER_FILE_NAME
+        params.write_text(json.dumps({"format_version": 1, "name": name, "builder": fields}), encoding="utf-8")
+        built[name] = build(folder, params)[1]
+    return built
 
 
 @pytest.fixture

@@ -275,7 +275,7 @@ ASSEMBLY_BAD_PIECE_FIELDS = (
     ("slot", "", "slot"),
     ("slot", 3, "slot"),
 )
-ASSEMBLY_BAD_SEGMENTS = (2, 65, 8.5, float("nan"), "12", 10**400)
+ASSEMBLY_BAD_SEGMENTS = (2, 129, 8.5, float("nan"), "12", 10**400)
 
 HUGE_WHOLE_NUMBERS = (10**400, -(10**400), 2 * 10**308)
 HUGE_WHOLE_NUMBER_DIGITS = (310, 401, 4300, 4301, 5001)
@@ -376,3 +376,61 @@ FOLDED_RAIL_FIELDS = {
 PLACED_REACH = 3000.0
 AREA_NOISE_POINTS = ((0.0, 0.0), (0.3, 0.4), (0.6, 0.8))
 AREA_NOISE_SEEDS = tuple(range(25))
+KICKER_FIELDS = {"type": "kicker", "height": 1.4, "lip_angle": 40.0, "width": 3.0}
+KICKER_HEIGHTS = (0.1, 1.4, 10.0)
+KICKER_LIP_ANGLES = (5.0, 7.0, 40.0, 42.0, 80.0)
+KICKER_WIDTHS = (0.1, 3.0, 10.0)
+KICKER_SEEDS = tuple(range(50))
+KICKER_BAD_FIELDS = tuple(
+    (key, value)
+    for key, values in (
+        ("height", (0.0, 0.099, 10.001, -1.4, float("nan"), float("inf"), "1.4", None)),
+        ("lip_angle", (0.0, 4.999, 80.001, -40.0, float("nan"), float("-inf"), "40", None)),
+        ("width", (0.0, 0.099, 10.001, -3.0, float("nan"), float("inf"), "3", None)),
+    )
+    for value in values
+)
+KICKER_LENGTH = 3.846
+KICKER_LENGTH_TOLERANCE = 0.01
+KICKER_LIP_TOLERANCE_DEGREES = 2.0
+KICKER_WEDGE_DEGREES = 3.5
+QUARRY_BLOCK_FIELDS = {
+    "type": "quarry_block",
+    "seed": 2203,
+    "length": 5.0,
+    "width": 3.0,
+    "height": 1.5,
+    "depth": 0.3,
+    "edge_radius": 0.06,
+    "unevenness": 0.05,
+}
+QUARRY_BLOCK_SIZE_VALUES = (0.2, 3.0, 20.0)
+QUARRY_BLOCK_SEEDS = tuple(range(50))
+QUARRY_BLOCK_BAD_FIELDS = (
+    *(
+        (key, value)
+        for key in ("length", "width", "height", "depth")
+        for value in (0.0, 0.199, 20.001, -1.0, float("nan"), float("inf"), "1", None)
+    ),
+    ("edge_radius", -0.001),
+    ("edge_radius", 0.451),
+    ("edge_radius", float("nan")),
+    ("edge_radius", float("inf")),
+    ("unevenness", -0.001),
+    ("unevenness", 0.376),
+    ("unevenness", float("nan")),
+    ("unevenness", float("inf")),
+    ("seed", -1),
+    ("seed", 2147483648),
+    ("seed", 1.5),
+    ("seed", float("nan")),
+    ("seed", "1"),
+)
+QUARRY_BLOCK_MIN_FACE_ANGLE = 85.0
+OBSTACLE_TOLERANCE = 1e-6
+KICKER_NAME = "TestKicker"
+QUARRY_BLOCK_NAME = "TestQuarryBlock"
+OBSTACLE_BLENDER_CASES = (
+    (KICKER_NAME, KICKER_FIELDS, 12),
+    (QUARRY_BLOCK_NAME, QUARRY_BLOCK_FIELDS, 1),
+)

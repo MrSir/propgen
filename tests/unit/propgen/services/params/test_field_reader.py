@@ -158,3 +158,21 @@ def test_an_error_in_a_file_names_the_file_before_the_field() -> None:
 def test_number_rejects_a_whole_number_too_big_for_a_float(value: int) -> None:
     with pytest.raises(PropParameterError, match="size"):
         FieldReader({"size": value}, "").number("size", (0.0, 10.0))
+
+
+@pytest.mark.parametrize("value", [3, 3.0, 128])
+def test_whole_gives_an_int(value: float) -> None:
+    result = FieldReader({"segments": value}, "").whole("segments", (3, 128))
+
+    assert (value, int) == (result, type(result))
+
+
+@pytest.mark.parametrize(("value", "problem"), [(8.5, "whole number"), (2, "segments"), (129, "segments")])
+def test_whole_rejects(value: float, problem: str) -> None:
+    with pytest.raises(PropParameterError, match=problem):
+        FieldReader({"segments": value}, "").whole("segments", (3, 128))
+
+
+def test_whole_rejects_a_missing_field() -> None:
+    with pytest.raises(PropParameterError, match="segments: missing"):
+        FieldReader({}, "").whole("segments", (3, 128))
